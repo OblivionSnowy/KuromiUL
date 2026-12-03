@@ -1,14 +1,15 @@
 {
- "version": "2.5.1",
- "notes": "Item previews are now video-only: shop items with a 3D showcase show a 3D badge; the drag-to-turn view is gone.",
+ "version": "2.6.0",
+ "notes": "Daily Item Shop to Discord (picture grids, new or all items), prefix/suffix removed, Edge image AI menu blocked, reliable full-shop posting.",
  "files": [
-  "ui.html",
-  "vlk_app.py",
-  "fortnite.py",
-  "roblox_names.py",
-  "lookups.py",
-  "updater.py",
   "VLK Username Logger.bat",
-  "icon.svg"
+  "fortnite.py",
+  "icon.svg",
+  "lookups.py",
+  "roblox_names.py",
+  "shop_image.py",
+  "ui.html",
+  "updater.py",
+  "vlk_app.py"
  ]
 }

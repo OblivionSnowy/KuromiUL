@@ -16,6 +16,7 @@ import urllib.request
 import webbrowser
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlparse
 
 import fortnite
@@ -107,6 +108,94 @@ def send_discord(url, name, tier, kind="found", platform="roblox"):
     req = urllib.request.Request(url, data=json.dumps({"username": "Kuromi's UL", "embeds": [embed]}).encode(),
                                  headers={"Content-Type": "application/json", "User-Agent": "VLKUsernameLogger/1.0"})
     urllib.request.urlopen(req, timeout=10).close()
+
+
+def _post_files(url, content, files):
+    """Webhook post with JPEG attachments (multipart/form-data). Retries when Discord rate-limits."""
+    boundary = "----vlk" + os.urandom(8).hex()
+    crlf = b"\r\n"
+    payload = json.dumps({"username": "Kuromi's UL", "content": content}).encode()
+    parts = [f'--{boundary}\r\nContent-Disposition: form-data; name="payload_json"\r\n'
+             f'Content-Type: application/json\r\n\r\n'.encode() + payload + crlf]
+    for i, (name, data) in enumerate(files):
+        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="files[{i}]"; filename="{name}"\r\n'
+                     f'Content-Type: image/jpeg\r\n\r\n'.encode() + data + crlf)
+    body = b"".join(parts) + f"--{boundary}--\r\n".encode()
+    for attempt in range(4):
+        req = urllib.request.Request(url, data=body, headers={"Content-Type": f"multipart/form-data; boundary={boundary}",
+                                                              "User-Agent": "VLKUsernameLogger/1.0"})
+        try:
+            urllib.request.urlopen(req, timeout=120).close()
+            return
+        except HTTPError as e:
+            detail = e.read().decode("utf-8", "replace")
+            try:
+                info = json.loads(detail)
+            except ValueError:
+                info = {}
+            if e.code == 429 and attempt < 3:  # Discord says slow down: wait as long as it asks
+                time.sleep(min(30, float(info.get("retry_after", 2)) + .5))
+                continue
+            raise OSError(f"Discord answered {e.code}: {str(info.get('message', detail))[:200]}") from None
+
+
+def send_shop_pictures(url, date, items, new_only):
+    """Post the shop as grid pictures with each item's icon, name and price."""
+    import shop_image  # needs Pillow; ImportError makes the caller fall back to text
+    pages = shop_image.render(items)
+    head = f"**{'New in the' if new_only else 'Today’s'} Fortnite Item Shop** · {str(date)[:10]} · {len(items)} items"
+    for n in range(0, len(pages), 2):  # 2 pictures per message keeps each post small
+        files = [(f"shop-{str(date)[:10]}-{k + 1}.jpg", data) for k, data in enumerate(pages[n:n + 2], start=n)]
+        _post_files(url, head if n == 0 else "", files)
+        time.sleep(1.2)
+    return len(items)
+
+
+def send_shop(url, date, items, new_only):
+    """Post today's Item Shop to a Discord webhook: one embed per shop section,
+    split over several messages to stay inside Discord's size limits."""
+    if not isinstance(url, str) or not url.startswith(WEBHOOK_PREFIXES):
+        raise ValueError("That isn't a Discord webhook URL")
+    sections = {}
+    for it in items[:600]:
+        if not isinstance(it, dict):
+            continue
+        name = str(it.get("name", ""))[:60]
+        price = int(it.get("price") or 0)
+        sections.setdefault(str(it.get("section") or "Other")[:80], []).append(f"• **{name}** · {price:,} V-Bucks")
+    if not sections:
+        raise ValueError("No new items in today's shop" if new_only else "The shop is empty")
+    embeds = []
+    for title, lines in sections.items():
+        chunk = []
+        for line in lines:
+            if sum(len(x) + 1 for x in chunk) + len(line) > 3900:  # Discord: 4096 chars per embed description
+                embeds.append({"title": title, "description": "\n".join(chunk), "color": 0xE0304F})
+                chunk = []
+            chunk.append(line)
+        embeds.append({"title": title, "description": "\n".join(chunk), "color": 0xE0304F})
+    head = f"**{'New in the' if new_only else 'Today’s'} Fortnite Item Shop** · {str(date)[:10]} · {sum(len(v) for v in sections.values())} items"
+    # Discord: max 10 embeds and ~6000 characters per message
+    batch, size, first = [], 0, True
+    def flush():
+        nonlocal batch, size, first
+        body = {"username": "Kuromi's UL", "embeds": batch}
+        if first:
+            body["content"] = head
+        req = urllib.request.Request(url, data=json.dumps(body).encode(),
+                                     headers={"Content-Type": "application/json", "User-Agent": "VLKUsernameLogger/1.0"})
+        urllib.request.urlopen(req, timeout=15).close()
+        batch, size, first = [], 0, False
+        time.sleep(0.6)
+    for e in embeds:
+        n = len(e["title"]) + len(e["description"])
+        if batch and (len(batch) == 10 or size + n > 5500):
+            flush()
+        batch.append(e)
+        size += n
+    if batch:
+        flush()
+    return sum(len(v) for v in sections.values())
 
 
 def gen_name(q):
@@ -251,6 +340,24 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
         except ValueError:
             return self.reply({"error": "bad json"}, status=400)
+        if path == "/api/discord/shop":
+            try:
+                body = body if isinstance(body, dict) else {}
+                url, date, items, new_only = body.get("url"), body.get("date", ""), body.get("items") or [], body.get("newOnly") is True
+                if not isinstance(url, str) or not url.startswith(WEBHOOK_PREFIXES):
+                    raise ValueError("That isn't a Discord webhook URL")
+                if not items:
+                    raise ValueError("No new items in today's shop" if new_only else "The shop is empty")
+                items = [i for i in items[:600] if isinstance(i, dict)]
+                try:
+                    n = send_shop_pictures(url, date, items, new_only)
+                except ImportError:  # no Pillow: post the text list instead
+                    n = send_shop(url, date, items, new_only)
+                return self.reply({"ok": True, "count": n})
+            except ValueError as e:
+                return self.reply({"ok": False, "error": str(e)})
+            except OSError as e:
+                return self.reply({"ok": False, "error": f"Discord didn't accept it ({e})"})
         if path == "/api/discord":
             try:
                 body = body if isinstance(body, dict) else {}

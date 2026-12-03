@@ -184,6 +184,7 @@ def _shop_entry(e):
         "sectionRank": (e.get("layout") or {}).get("index", 999),
         "colors": [colors.get(k) for k in ("color1", "color2", "color3") if colors.get(k)],
         "outDate": e.get("outDate"),
+        "inDate": e.get("inDate"),
         "count": len(items) or 1,
         "video": next((i.get("showcaseVideo") for i in items if i.get("showcaseVideo")), None),
         "big": render or images.get("featured") or images.get("icon") or bundle.get("image") or "",

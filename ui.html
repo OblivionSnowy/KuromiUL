@@ -1430,6 +1430,9 @@
   .pv-model img { height: 100%; object-fit: contain; filter: drop-shadow(0 26px 26px rgba(0,0,0,.55)); pointer-events: none; }
   .pv-floor { position: absolute; bottom: 6%; width: 46%; height: 26px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.55), transparent); }
   .pv-foot { padding: 10px 14px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--border); }
+
+  /* Edge pops an "AI tools" menu on hovered images; app pictures don't need mouse events */
+  img { pointer-events: none; -webkit-user-drag: none; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
 </style>
 </head>
@@ -1539,8 +1542,6 @@
             <div class="card">
               <h2><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Search options</h2>
               <div class="grid2">
-                <div class="field"><label>Prefix</label><input class="input mono" id="prefix" placeholder="none" spellcheck="false"></div>
-                <div class="field"><label>Suffix</label><input class="input mono" id="suffix" placeholder="none" spellcheck="false"></div>
                 <div class="field"><label>Find</label>
                   <div class="stepper"><button data-step="-1">−</button><input id="count" type="number" value="5" min="1" max="100"><button data-step="1">+</button></div>
                 </div>
@@ -1767,6 +1768,11 @@
               <div class="row">
                 <input class="input mono" id="webhook" type="password" placeholder="https://discord.com/api/webhooks/…" spellcheck="false">
                 <button class="btn" id="testHook">Test</button>
+              </div>
+              <label class="switch" style="margin-top:12px"><input type="checkbox" id="shopPost"><span class="track"></span>Post the Item Shop every day</label>
+              <div class="row" style="margin-top:10px">
+                <select id="shopPostMode" style="width:auto"><option value="new">Only new items</option><option value="all">Every item</option></select>
+                <button class="btn" id="shopPostNow">Post today's shop now</button>
               </div>
               <label class="switch" style="margin-top:12px"><input type="checkbox" id="discordOn"><span class="track"></span>Send every free name to Discord</label>
               <div class="hint">Channel settings → Integrations → Webhooks → New Webhook → Copy URL. Anyone with the URL can post in that channel, so keep it private.</div>
@@ -2117,7 +2123,7 @@ $("startBtn").onclick = async () => {
   stopReq = false;
   setStart(true);
   const count = +$("count").value, maxTries = +$("maxTries").value;
-  const p = { mode, platform: settings.platform, prefix: $("prefix").value.trim(), suffix: $("suffix").value.trim() };
+  const p = { mode, platform: settings.platform };
   if (mode === "random") Object.assign(p, { length: $("length").value, chars: $("chars").value, underscore: $("underscore").checked ? "1" : "0" });
   if (mode === "words") Object.assign(p, { pattern: wordPattern, caps: $("caps").checked ? "1" : "0", maxlen: $("maxlen").value });
   if (mode === "pattern") p.pattern = $("pattern").value;
@@ -3106,6 +3112,39 @@ $("shopBody").addEventListener("click", e => {
   const o = shopData.entries.find(x => x.name === card.dataset.name);
   if (o?.video) openPreview({ name: o.name, type: o.type, image: o.big || o.image, video: o.video, rarity: o.rarity });
 });
+
+// ================= daily Item Shop to Discord =================
+Object.assign(settings, Object.assign({ shopPost: false, shopPostMode: "new", lastShopPost: "" }, settings));
+const isNewToday = o => o.inDate && shopData && o.inDate.slice(0, 10) === (shopData.date || "").slice(0, 10);
+async function postShop(manual) {
+  if (!settings.webhook) return manual && toast("Add your Discord webhook first", true);
+  try { if (!shopData) { const d = await api("/api/fn/shop"); if (d.error) throw new Error(d.error); shopData = d; } }
+  catch (e) { return manual && toast("Couldn't load the Item Shop", true); }
+  const day = (shopData.date || new Date().toISOString()).slice(0, 10), newOnly = settings.shopPostMode === "new";
+  const postKey = day + ":" + settings.shopPostMode;
+  if (!manual && settings.lastShopPost === postKey) return;
+  const items = shopData.entries.filter(o => !newOnly || isNewToday(o)).map(o => ({ name: o.name, price: o.price, section: o.section, rarity: o.rarity, image: o.image }));
+  if (manual) toast(`Posting ${items.length} items to Discord…`);
+  const r = await postJSON("/api/discord/shop", { url: settings.webhook, date: day, items, newOnly }).catch(() => ({ ok: false, error: "app not reachable" }));
+  if (r.ok) { settings.lastShopPost = postKey; saveSettings(); }
+  if (manual || !r.ok) toast(r.ok ? `Posted ${r.count} shop items to Discord` : "Discord: " + r.error, !r.ok);
+}
+$("shopPostNow").onclick = () => postShop(true);
+$("shopPost").onchange = e => { settings.shopPost = e.target.checked; saveSettings(); if (settings.shopPost) postShop(false); };
+$("shopPostMode").onchange = e => { settings.shopPostMode = e.target.value; saveSettings(); };
+// once settings have loaded, and then every 30 minutes, post the new day's shop if it hasn't been posted yet
+const _fill3 = fillSettingsUI;
+let shopPostStarted = false;
+fillSettingsUI = () => {
+  _fill3();
+  $("shopPost").checked = settings.shopPost;
+  $("shopPostMode").value = settings.shopPostMode;
+  if (!shopPostStarted && settingsLoaded) {
+    shopPostStarted = true;
+    setTimeout(() => settings.shopPost && postShop(false), 4000);
+    setInterval(() => { if (settings.shopPost) { shopData = null; postShop(false); } }, 30 * 60000);
+  }
+};
 </script>
 </body>
 </html>
