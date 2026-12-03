@@ -16,7 +16,7 @@ from urllib.error import HTTPError
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MANAGED = ("ui.html", "vlk_app.py", "fortnite.py", "roblox_names.py", "lookups.py", "updater.py",
-           "VLK Username Logger.bat", "version.json")
+           "VLK Username Logger.bat", "version.json", "icon.svg")
 REPO_RE = re.compile(r"([A-Za-z0-9-]+)/([A-Za-z0-9._-]+?)(?:@([A-Za-z0-9._/-]+))?")
 
 

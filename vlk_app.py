@@ -1,4 +1,4 @@
-"""VLK Username Logger: opens ui.html in a crisp app window; roblox_names.py and fortnite.py do the lookups.
+"""Kuromi's UL (VLK Username Logger): opens ui.html in a crisp app window; roblox_names.py and fortnite.py do the lookups.
 
 Run: python vlk_app.py   (or double-click "VLK Username Logger.bat")
 The browser can't call Roblox or Fortnite sites directly (CORS), so this small local server does it.
@@ -29,7 +29,7 @@ SETTINGS = os.path.join(HERE, "settings.json")  # key + webhook live here so the
 SECRETS = ("fnKey", "webhook", "repo")
 WEBHOOK_PREFIXES = tuple(f"https://{host}/api/webhooks/" for host in
                          ("discord.com", "discordapp.com", "canary.discord.com", "ptb.discord.com"))
-TIER_COLORS = {"OG": 0xFFB02E, "EPIC": 0x9B4DFF, "RARE": 0x335FFF, "COMMON": 0x00B06F}
+TIER_COLORS = {"OG": 0xFFB02E, "EPIC": 0xA970FF, "RARE": 0xFF6FB5, "COMMON": 0x8F829E}
 save_lock = threading.Lock()
 last_ping = time.time()
 bye_at = 0.0  # when the window said it was closing
@@ -92,7 +92,7 @@ def send_discord(url, name, tier, kind="found", platform="roblox"):
     tier = tier if tier in TIER_COLORS else "COMMON"
     game = GAMES.get(platform, "Roblox")
     if kind == "test":
-        embed = {"title": "VLK Username Logger is connected", "description": "Free names will show up here.",
+        embed = {"title": "Kuromi's UL is connected", "description": "Free names will show up here.",
                  "color": 0x00B06F}
     elif kind == "wish":
         embed = {"title": "Wishlist item is in the Fortnite Item Shop!", "description": f"**{name}** is in today's shop.",
@@ -104,7 +104,7 @@ def send_discord(url, name, tier, kind="found", platform="roblox"):
         embed = {"title": f"Free {game} username found", "description": f"`{name}`\nRarity: **{tier}**",
                  "color": TIER_COLORS[tier]}
     embed["timestamp"] = datetime.now(timezone.utc).isoformat()
-    req = urllib.request.Request(url, data=json.dumps({"username": "VLK Username Logger", "embeds": [embed]}).encode(),
+    req = urllib.request.Request(url, data=json.dumps({"username": "Kuromi's UL", "embeds": [embed]}).encode(),
                                  headers={"Content-Type": "application/json", "User-Agent": "VLKUsernameLogger/1.0"})
     urllib.request.urlopen(req, timeout=10).close()
 
@@ -162,6 +162,19 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/":
                 with open(os.path.join(HERE, "ui.html"), encoding="utf-8") as f:
                     self.reply(f.read(), "text/html")
+            elif path == "/icon":
+                # your own icon.png wins (kept out of git); otherwise the built-in mascot
+                size = q.get("s", "")
+                sized = os.path.join(HERE, f"icon-{size}.png") if size.isdigit() else ""
+                custom = sized if sized and os.path.exists(sized) else os.path.join(HERE, "icon.png")
+                src, ctype = (custom, "image/png") if os.path.exists(custom) else (os.path.join(HERE, "icon.svg"), "image/svg+xml")
+                with open(src, "rb") as f:
+                    data = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
             elif path == "/api/gen":
                 name = gen_name(q)
                 self.reply({"name": name, "valid": name_valid(name, q.get("platform"))})
@@ -317,7 +330,7 @@ def main():
         subprocess.Popen([edge, f"--app={url}", "--window-size=1120,780"])
     else:
         webbrowser.open(url)
-    print(f"VLK Username Logger running at {url}")
+    print(f"Kuromi's UL running at {url}")
     threading.Thread(target=watchdog, daemon=True).start()
     server.serve_forever()
 

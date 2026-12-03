@@ -7,3 +7,6 @@ fortnite_debug.log
 *.new
 backup/
 __pycache__/
+# your own window icon (may be an image you don't own the rights to)
+icon.png
+icon-*.png

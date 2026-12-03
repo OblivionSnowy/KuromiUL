@@ -1,5 +1,14 @@
 {
- "version": "2.0.0",
- "notes": "Roblox profile lookup, GitHub and Steam name checks, theme customiser, Fortnite shop wishlist, auto-updater.",
- "files": ["ui.html", "vlk_app.py", "fortnite.py", "roblox_names.py", "lookups.py", "updater.py", "VLK Username Logger.bat"]
+ "version": "2.1.0",
+ "notes": "Kuromi's UL: gothic restyle (blackletter titles, velvet panels, arched reel, lace sidebar, twinkling stars and bats), custom window icon support, sharper icons, safer settings saving, Player Stats fix.",
+ "files": [
+  "ui.html",
+  "vlk_app.py",
+  "fortnite.py",
+  "roblox_names.py",
+  "lookups.py",
+  "updater.py",
+  "VLK Username Logger.bat",
+  "icon.svg"
+ ]
 }
