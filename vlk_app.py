@@ -27,7 +27,7 @@ from roblox_names import CHARSETS, WORDS, check, from_pattern, locally_valid, ra
 HERE = os.path.dirname(os.path.abspath(__file__))
 STORES = {"saved": os.path.join(HERE, "saved_names.json"), "watch": os.path.join(HERE, "watchlist.json")}
 SETTINGS = os.path.join(HERE, "settings.json")  # key + webhook live here so they survive restarts
-SECRETS = ("fnKey", "webhook", "repo")
+SECRETS = ("fnKey", "webhook", "repo", "webhookNames", "webhookShop", "webhookNew")
 WEBHOOK_PREFIXES = tuple(f"https://{host}/api/webhooks/" for host in
                          ("discord.com", "discordapp.com", "canary.discord.com", "ptb.discord.com"))
 TIER_COLORS = {"OG": 0xFFB02E, "EPIC": 0xA970FF, "RARE": 0xFF6FB5, "COMMON": 0x8F829E}
@@ -69,8 +69,9 @@ def owner_of(name):
 
 
 VALIDATORS = {"fortnite": fortnite.valid, "github": lookups.github_valid, "steam": lookups.steam_valid,
-              "discord": lookups.discord_valid, "snapchat": lookups.snapchat_valid}
-GAMES = {"fortnite": "Fortnite", "github": "GitHub", "steam": "Steam", "discord": "Discord", "snapchat": "Snapchat"}
+              "discord": lookups.discord_valid, "snapchat": lookups.snapchat_valid, "invite": lookups.invite_valid}
+GAMES = {"fortnite": "Fortnite", "github": "GitHub", "steam": "Steam", "discord": "Discord", "snapchat": "Snapchat",
+         "invite": "Discord invite"}
 LOWERCASE = ("discord", "snapchat")  # these store usernames in lowercase only
 
 
@@ -89,6 +90,8 @@ def check_name(name, platform, fn_key):
         return lookups.check_discord(name)
     if platform == "snapchat":
         return lookups.check_snapchat(name)
+    if platform == "invite":
+        return lookups.check_invite(name)
     return check(name, 0.6)
 
 
@@ -195,6 +198,27 @@ def send_shop_list(url, date, items, new_only):
             body["content"] = head
         _post_json(url, body)
         time.sleep(0.45)  # stay under the webhook's ~5 posts / 2 seconds
+    return len(items)
+
+
+def send_new_cosmetics(url, version, items):
+    """Post the cosmetics added in a game update: one embed per item with its icon."""
+    embeds = []
+    for it in items:
+        e = {"title": str(it.get("name", ""))[:100], "color": RARITY_COLORS.get(it.get("rarity"), 0x8A3456),
+             "description": str(it.get("type") or "Item")[:40] + (f" · {str(it['set'])[:60]}" if it.get("set") else "")}
+        thumb = str(it.get("thumb") or "")
+        host = urlparse(thumb).hostname or ""
+        if thumb.startswith("https://") and any(host == h or host.endswith("." + h) for h in THUMB_HOSTS):
+            e["thumbnail"] = {"url": thumb}
+        embeds.append(e)
+    head = f"**New Fortnite cosmetics{f' in v{version}' if version else ''}** · {len(items)} items"
+    for n in range(0, len(embeds), 10):  # Discord: 10 embeds per message
+        body = {"username": "Kuromi's UL", "embeds": embeds[n:n + 10]}
+        if n == 0:
+            body["content"] = head
+        _post_json(url, body)
+        time.sleep(0.45)
     return len(items)
 
 
@@ -376,6 +400,12 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(fortnite.server_status())
             elif path == "/api/fn/version":
                 self.reply(fortnite.game_version())
+            elif path == "/api/fn/new":
+                self.reply(fortnite.new_cosmetics())
+            elif path == "/api/fn/map":
+                self.reply(fortnite.island_map())
+            elif path == "/api/dc/invite":
+                self.reply(lookups.invite_info(q.get("code", "").strip()))
             elif path in ("/api/saved", "/api/watch"):
                 try:
                     with open(STORES[path[5:]], encoding="utf-8") as f:
@@ -428,6 +458,19 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     n = send_shop_list(url, date, items, new_only)
                 return self.reply({"ok": True, "count": n})
+            except ValueError as e:
+                return self.reply({"ok": False, "error": str(e)})
+            except OSError as e:
+                return self.reply({"ok": False, "error": f"Discord didn't accept it ({e})"})
+        if path == "/api/discord/new":
+            try:
+                body = body if isinstance(body, dict) else {}
+                url, items = body.get("url"), [i for i in (body.get("items") or [])[:300] if isinstance(i, dict)]
+                if not isinstance(url, str) or not url.startswith(WEBHOOK_PREFIXES):
+                    raise ValueError("That isn't a Discord webhook URL")
+                if not items:
+                    raise ValueError("No new cosmetics in this update")
+                return self.reply({"ok": True, "count": send_new_cosmetics(url, str(body.get("version") or "")[:10], items)})
             except ValueError as e:
                 return self.reply({"ok": False, "error": str(e)})
             except OSError as e:

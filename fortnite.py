@@ -365,3 +365,45 @@ def random_loadout(slots=None):
             if items:
                 picks[slot] = {**random.choice(items), "type": LOADOUT_SLOTS[slot]}
     return picks
+
+
+# ---------------------------------------------------------------- new cosmetics, map
+def new_cosmetics():
+    """Cosmetics added in the latest game update (fortnite-api.com, no key)."""
+    def fetch():
+        status, body = _get(f"{FN_API}/v2/cosmetics/new?language=en")
+        if status != 200:
+            raise OSError(f"New cosmetics unavailable (HTTP {status})")
+        d = body.get("data") or {}
+        groups = d.get("items") or {}
+        out = []
+        for c in groups.get("br") or []:
+            img = (c.get("images") or {})
+            if c.get("name") and not str(c["name"]).startswith("TBD"):
+                out.append({"name": c["name"], "type": (c.get("type") or {}).get("displayValue", "Item"),
+                            "rarity": (c.get("rarity") or {}).get("value", "common"),
+                            "image": img.get("icon") or img.get("smallIcon") or "", "thumb": img.get("smallIcon") or img.get("icon") or "",
+                            "set": (c.get("set") or {}).get("value") or ""})
+        for c in groups.get("tracks") or []:
+            out.append({"name": c.get("title", "Track"), "type": "Jam Track", "rarity": "common",
+                        "image": c.get("albumArt") or "", "thumb": c.get("albumArt") or "", "set": c.get("artist") or ""})
+        for key, label in (("instruments", "Instrument"), ("cars", "Car")):
+            for c in groups.get(key) or []:
+                img = c.get("images") or {}
+                out.append({"name": c.get("name", label), "type": label, "rarity": (c.get("rarity") or {}).get("value", "common"),
+                            "image": img.get("large") or img.get("small") or "", "thumb": img.get("small") or "", "set": ""})
+        m = re.search(r"Release-(\d+\.\d+)", d.get("build") or "")
+        return {"date": d.get("date"), "build": d.get("build") or "", "version": m.group(1) if m else None, "items": out}
+    return _cached("newcos", 1800, fetch)
+
+
+def island_map():
+    """Current Battle Royale map images and named locations."""
+    def fetch():
+        status, body = _get(f"{FN_API}/v1/map?language=en")
+        if status != 200:
+            raise OSError(f"Map unavailable (HTTP {status})")
+        d = body.get("data") or {}
+        names = sorted({p["name"] for p in d.get("pois") or [] if p.get("name")})
+        return {"images": d.get("images") or {}, "pois": names}
+    return _cached("map", 3600, fetch)

@@ -1,6 +1,6 @@
 {
- "version": "2.8.0",
- "notes": "Discord and Snapchat username checks, Item Shop auto-refresh with leaving-soon badges, Fortnite server status, game version tracker, random loadout, and cosmetics now show where each item came from (exclusives marked).",
+ "version": "2.9.0",
+ "notes": "New cosmetics page (with Discord posts after each update), Fortnite map with a random drop picker, Discord invite link checker and sniper, and separate Discord channels for names, shop and new cosmetics.",
  "files": [
   "VLK Username Logger.bat",
   "fortnite.py",

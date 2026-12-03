@@ -1465,6 +1465,19 @@
   .slot .meta2 b { display: block; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .slot.locked { outline: 2px solid var(--accent); outline-offset: -2px; }
   @media (max-width: 900px) { .loadout { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  /* ---- new cosmetics, map, invite check ---- */
+  .new-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .new-head .grow { flex: 1; }
+  .map-wrap { position: relative; overflow: auto; max-height: 70vh; border-radius: var(--r-lg); border: 1px solid var(--border); background: var(--surface-2); margin-top: 14px; cursor: zoom-in; }
+  .map-wrap img { display: block; width: 100%; height: auto; }
+  .map-wrap.zoom { cursor: zoom-out; }
+  .map-wrap.zoom img { width: 220%; max-width: none; }
+  .drop { font-size: 26px; font-weight: 800; letter-spacing: -.01em; min-height: 34px; }
+  .pois { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .pois span { padding: 4px 9px; border-radius: 99px; background: var(--surface-3); color: var(--text-2); font-size: 12px; }
+  .pois span.pick { background: var(--accent); color: #fff; }
+  .inv-icon { width: 40px; height: 40px; border-radius: 12px; object-fit: cover; flex: none; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
 </style>
 </head>
@@ -1507,6 +1520,8 @@
       <button data-view="shop" title="Item Shop"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Item Shop</span></button>
       <button data-view="cos" title="Cosmetics"><svg viewBox="0 0 24 24"><path d="M8 4l4 2 4-2 4 4-3 3v9H7v-9L4 8z"/></svg><span>Cosmetics</span></button>
       <button data-view="rand" title="Random loadout"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.3"/><circle cx="16" cy="16" r="1.3"/><circle cx="12" cy="12" r="1.3"/></svg><span>Random loadout</span></button>
+      <button data-view="newcos" title="New cosmetics"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 9l-4.5 3.8L17 19l-5-3.2L7 19l1.5-6.2L4 9l5.8-.4z"/></svg><span>New cosmetics</span></button>
+      <button data-view="map" title="Map"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Map</span></button>
       <button data-view="news" title="News &amp; Season"><svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5"/></svg><span>News &amp; Season</span></button>
     </nav>
 
@@ -1644,6 +1659,15 @@
               </div>
               <div class="result" id="groupResult"></div>
             </div>
+            <div class="card">
+              <h2><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Discord invite link</h2>
+              <div class="row">
+                <input class="input mono" id="inviteCode" placeholder="discord.gg/yourname" spellcheck="false">
+                <button class="btn accent" id="inviteBtn">Check</button>
+              </div>
+              <div class="result" id="inviteResult"></div>
+              <div class="hint">A free code means no server uses it right now. Custom vanity links need a server at Boost Level 3.</div>
+            </div>
           </div>
           <div class="stack">
             <div class="card">
@@ -1760,6 +1784,28 @@
         </div>
       </section>
 
+      <!-- ================= NEW COSMETICS ================= -->
+      <section class="view" id="view-newcos">
+        <div class="card new-head">
+          <div class="grow"><b id="newTitle">New cosmetics</b><div class="hint" style="margin:2px 0 0" id="newSub">Everything added in the latest Fortnite update.</div></div>
+          <button class="btn" id="newPostNow">Post to Discord</button>
+        </div>
+        <div class="cos-grid" id="newGrid"></div>
+      </section>
+
+      <!-- ================= MAP ================= -->
+      <section class="view" id="view-map">
+        <div class="card">
+          <div class="row">
+            <button class="btn accent" id="dropBtn">Where we dropping?</button>
+            <label class="switch" style="margin:0"><input type="checkbox" id="mapNames" checked><span class="track"></span>Show place names</label>
+          </div>
+          <div class="drop" id="dropName"></div>
+          <div class="map-wrap" id="mapWrap" title="Click to zoom"><div class="skel" style="aspect-ratio:1"></div></div>
+          <div class="pois" id="poiList"></div>
+        </div>
+      </section>
+
       <!-- ================= NEWS ================= -->
       <section class="view" id="view-news">
         <div id="versionBox"></div>
@@ -1823,7 +1869,11 @@
                 <select id="shopPostMode" style="width:auto"><option value="new">Only new items</option><option value="all">Every item</option></select>
                 <button class="btn" id="shopPostNow">Post today's shop now</button>
               </div>
+              <label class="switch" style="margin-top:12px"><input type="checkbox" id="newPost"><span class="track"></span>Post new cosmetics after each Fortnite update</label>
               <label class="switch" style="margin-top:12px"><input type="checkbox" id="discordOn"><span class="track"></span>Send every free name to Discord</label>
+              <div class="field" style="margin-top:14px"><label>Free names and sniper channel</label><input class="input mono hook-alt" id="webhookNames" type="password" placeholder="blank = main webhook above" spellcheck="false"></div>
+              <div class="field"><label>Item Shop and wishlist channel</label><input class="input mono hook-alt" id="webhookShop" type="password" placeholder="blank = main webhook above" spellcheck="false"></div>
+              <div class="field"><label>New cosmetics channel</label><input class="input mono hook-alt" id="webhookNew" type="password" placeholder="blank = main webhook above" spellcheck="false"></div>
               <div class="hint">Channel settings → Integrations → Webhooks → New Webhook → Copy URL. Anyone with the URL can post in that channel, so keep it private.</div>
             </div>
           </div>
@@ -3202,7 +3252,7 @@ $("shopBody").addEventListener("click", e => {
 Object.assign(settings, Object.assign({ shopPost: false, shopPostMode: "new", shopPostStyle: "list", lastShopPost: "" }, settings));
 const isNewToday = o => o.inDate && shopData && o.inDate.slice(0, 10) === (shopData.date || "").slice(0, 10);
 async function postShop(manual) {
-  if (!settings.webhook) return manual && toast("Add your Discord webhook first", true);
+  if (!hook("shop")) return manual && toast("Add your Discord webhook first", true);
   try { if (!shopData) { const d = await api("/api/fn/shop"); if (d.error) throw new Error(d.error); shopData = d; } }
   catch (e) { return manual && toast("Couldn't load the Item Shop", true); }
   const day = (shopData.date || new Date().toISOString()).slice(0, 10), newOnly = settings.shopPostMode === "new";
@@ -3213,7 +3263,7 @@ async function postShop(manual) {
     .filter(o => !newOnly || isNewToday(o))
     .map(o => ({ name: o.name, price: o.price, regular: o.regular, type: o.type, section: o.section, rarity: o.rarity, image: o.image, thumb: o.thumb, isNew: isNewToday(o) }));
   if (manual) toast(`Posting ${items.length} items to Discord…`);
-  const r = await postJSON("/api/discord/shop", { url: settings.webhook, date: day, items, newOnly, style: settings.shopPostStyle }).catch(() => ({ ok: false, error: "app not reachable" }));
+  const r = await postJSON("/api/discord/shop", { url: hook("shop"), date: day, items, newOnly, style: settings.shopPostStyle }).catch(() => ({ ok: false, error: "app not reachable" }));
   if (r.ok) { settings.lastShopPost = postKey; saveSettings(); }
   if (manual || !r.ok) toast(r.ok ? `Posted ${r.count} shop items to Discord` : "Discord: " + r.error, !r.ok);
 }
@@ -3346,6 +3396,120 @@ let liveStarted = false;
 fillSettingsUI = () => {
   _fill4();
   if (!liveStarted && settingsLoaded) { liveStarted = true; checkFnStatus(); checkVersion(); }
+};
+
+// ================= per-alert webhooks, new cosmetics, map, Discord invites =================
+PAGES.newcos = ["New cosmetics", "Everything added in the latest Fortnite update"];
+PAGES.map = ["Map", "The current island and a random drop spot"];
+PLATFORM.invite = { label: "Discord invite", short: "INVITE", tag: "dc", max: 32 };
+Object.assign(settings, Object.assign({ webhookNames: "", webhookShop: "", webhookNew: "", newPost: false, lastNewPost: "" }, settings));
+
+// each alert type can have its own channel; blank falls back to the main webhook
+const HOOKS = { names: "webhookNames", shop: "webhookShop", newcos: "webhookNew" };
+const hook = kind => settings[HOOKS[kind]] || settings.webhook;
+sendDiscord = (name, kind = "found", platform = settings.platform) => {
+  const url = hook(kind === "wish" ? "shop" : "names");
+  if (!settings.discordOn || !url) return;
+  postJSON("/api/discord", { url, name, tier: rarity(name).label, kind, platform })
+    .then(r => { if (!r.ok) toast("Discord: " + r.error, true); }).catch(() => {});
+};
+for (const id of Object.values(HOOKS)) $(id).onchange = e => { settings[id] = e.target.value.trim(); saveSettings(settings[id] ? null : id); };
+
+// ---- new cosmetics
+let newData = null;
+async function loadNew(force) {
+  if (newData && !force) return renderNew();
+  $("newGrid").innerHTML = '<div class="skel" style="aspect-ratio:1"></div>'.repeat(12);
+  const r = await api("/api/fn/new").catch(() => ({ error: "Lost connection to the app" }));
+  if (r.error) { $("newGrid").innerHTML = `<div class="card empty">${esc(r.error)}</div>`; return; }
+  newData = r;
+  renderNew();
+}
+function renderNew() {
+  const d = newData;
+  $("newTitle").textContent = `${d.items.length} new item${d.items.length === 1 ? "" : "s"}` + (d.version ? ` in v${d.version}` : "");
+  $("newSub").textContent = d.date ? "Added " + new Date(d.date).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "Everything added in the latest Fortnite update.";
+  $("newGrid").innerHTML = d.items.length ? d.items.map(c => `
+    <div class="cos" style="cursor:default">
+      <div class="pic ${rarityBg(c.rarity)}">${c.image ? `<img src="${esc(c.image)}" loading="lazy" alt="">` : ""}</div>
+      <div class="meta2"><b>${esc(c.name)}</b><span>${esc(c.type)}${c.set ? " · " + esc(c.set) : ""}</span></div>
+    </div>`).join("") : `<div class="card empty">Nothing new in this update yet.</div>`;
+}
+async function postNew(manual) {
+  const url = hook("newcos");
+  if (!url) return manual && toast("Add your Discord webhook first", true);
+  if (!newData) { const r = await api("/api/fn/new").catch(() => null); if (!r || r.error) return manual && toast("Couldn't load new cosmetics", true); newData = r; }
+  const key = newData.build || newData.date;
+  if (!manual && (!key || settings.lastNewPost === key)) return;
+  if (!manual && !settings.lastNewPost) { settings.lastNewPost = key; return saveSettings(); } // first run: remember, don't post an old update
+  const items = newData.items.map(c => ({ name: c.name, type: c.type, rarity: c.rarity, thumb: c.thumb, set: c.set }));
+  if (manual) toast(`Posting ${items.length} new cosmetics to Discord…`);
+  const r = await postJSON("/api/discord/new", { url, version: newData.version, items }).catch(() => ({ ok: false, error: "app not reachable" }));
+  if (r.ok) { settings.lastNewPost = key; saveSettings(); }
+  if (manual || !r.ok) toast(r.ok ? `Posted ${r.count} new cosmetics to Discord` : "Discord: " + r.error, !r.ok);
+}
+$("newPostNow").onclick = () => postNew(true);
+$("newPost").onchange = e => { settings.newPost = e.target.checked; saveSettings(); if (settings.newPost) postNew(false); };
+
+// ---- map
+let mapData = null;
+async function loadMap() {
+  if (!mapData) {
+    const r = await api("/api/fn/map").catch(() => ({ error: "Lost connection to the app" }));
+    if (r.error) { $("mapWrap").innerHTML = `<div class="empty" style="padding:30px">${esc(r.error)}</div>`; return; }
+    mapData = r;
+  }
+  const src = $("mapNames").checked ? mapData.images.pois : mapData.images.blank;
+  $("mapWrap").innerHTML = src ? `<img src="${esc(src)}" alt="Fortnite map">` : `<div class="empty" style="padding:30px">No map picture right now</div>`;
+  $("poiList").innerHTML = mapData.pois.map(p => `<span>${esc(p)}</span>`).join("");
+}
+$("mapNames").onchange = loadMap;
+$("mapWrap").onclick = () => $("mapWrap").classList.toggle("zoom");
+$("dropBtn").onclick = async () => {
+  if (!mapData) await loadMap();
+  if (!mapData?.pois.length) return toast("No named places on the map right now", true);
+  const pick = mapData.pois[Math.floor(Math.random() * mapData.pois.length)];
+  $("dropName").textContent = pick;
+  $("poiList").querySelectorAll("span").forEach(s => s.classList.toggle("pick", s.textContent === pick));
+};
+
+// ---- Discord invite links
+async function checkInvite() {
+  const code = $("inviteCode").value.trim().replace(/^(https?:\/\/)?(www\.)?(discord\.gg\/|discord(app)?\.com\/invite\/)/i, "").replace(/\/+$/, "");
+  if (!code) return;
+  const out = $("inviteResult");
+  out.innerHTML = `<div class="verdict"><div class="who"><b>discord.gg/${esc(code)}</b><div class="line"><span class="tag wait">CHECKING</span></div></div></div>`;
+  const r = await api("/api/dc/invite?code=" + encodeURIComponent(code)).catch(() => ({ error: "Lost connection to the app" }));
+  if (r.error) { out.innerHTML = `<div class="verdict"><div class="who"><b>discord.gg/${esc(code)}</b><div class="line"><span class="tag bad">ERROR</span>${esc(r.error)}</div></div></div>`; return; }
+  if (r.taken) {
+    const g = r.guild;
+    out.innerHTML = `<div class="verdict">${g.icon ? `<img class="inv-icon" src="${esc(g.icon)}" alt="">` : ""}<div class="who"><b>discord.gg/${esc(code)}</b><div class="line"><span class="tag taken">TAKEN</span>${esc(g.name)}${g.members != null ? " · " + fmtNum(g.members) + " members" : ""}</div></div>
+      <button class="btn small" id="inviteWatch">${ICON.plus} Snipe</button></div>`;
+    $("inviteWatch").onclick = () => addWatch([code], "invite");
+  } else {
+    out.innerHTML = `<div class="verdict"><div class="who"><b>discord.gg/${esc(code)}</b><div class="line"><span class="tag free">AVAILABLE</span>No server uses this invite link</div></div>
+      <button class="icon-btn" id="inviteCopy" title="Copy">${ICON.copy}</button></div>`;
+    $("inviteCopy").onclick = () => copy(code);
+  }
+}
+$("inviteBtn").onclick = checkInvite;
+$("inviteCode").onkeydown = e => { if (e.key === "Enter") checkInvite(); };
+
+const _go4 = go;
+go = v => { _go4(v); if (v === "newcos") loadNew(); if (v === "map") loadMap(); };
+document.querySelectorAll(".nav button").forEach(b => b.onclick = () => go(b.dataset.view));
+
+const _fill5 = fillSettingsUI;
+let newPostStarted = false;
+fillSettingsUI = () => {
+  _fill5();
+  for (const id of Object.values(HOOKS)) $(id).value = settings[id] || "";
+  $("newPost").checked = settings.newPost;
+  if (!newPostStarted && settingsLoaded) {
+    newPostStarted = true;
+    setTimeout(() => settings.newPost && postNew(false), 6000);
+    setInterval(() => { if (settings.newPost) { newData = null; postNew(false); } }, 30 * 60000);
+  }
 };
 </script>
 </body>

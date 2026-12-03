@@ -106,6 +106,38 @@ def check_discord(name):
     return (1, "Username is already in use") if info["taken"] else (0, "Discord says this username is free")
 
 
+def invite_valid(code):
+    """Invite / vanity URL code: 2-32 letters, digits, hyphens."""
+    return bool(re.fullmatch(r"[A-Za-z0-9-]{2,32}", code))
+
+
+def invite_info(code):
+    """{"taken": bool, "guild": {...}} for discord.gg/<code>, or {"error": ...}."""
+    if not invite_valid(code):
+        return {"error": "Invite codes are 2-32 letters, numbers or hyphens"}
+    status, body = _open(f"https://discord.com/api/v9/invites/{urllib.parse.quote(code)}?with_counts=true")
+    if status == 404:
+        return {"taken": False}
+    if status == 429:
+        return {"error": "Discord is rate limiting, slowing down"}
+    if status != 200:
+        return {"error": f"Discord answered HTTP {status}"}
+    g = json.loads(body).get("guild") or {}
+    icon = f"https://cdn.discordapp.com/icons/{g['id']}/{g['icon']}.png?size=128" if g.get("id") and g.get("icon") else ""
+    return {"taken": True, "guild": {"name": g.get("name", "a server"), "icon": icon,
+                                     "members": json.loads(body).get("approximate_member_count")}}
+
+
+def check_invite(code):
+    try:
+        r = invite_info(code)
+    except (OSError, ValueError) as e:
+        return None, str(e)
+    if "error" in r:
+        return None, r["error"]
+    return (1, f"Used by {r['guild']['name']}") if r["taken"] else (0, "No server uses this invite link")
+
+
 def check_snapchat(name):
     # shortcut: only public profiles have a page, so a private account's name looks free here;
     # Snapchat's real availability check needs its sign-up session
