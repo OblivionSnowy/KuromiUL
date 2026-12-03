@@ -1,0 +1,326 @@
+"""VLK Username Logger: opens ui.html in a crisp app window; roblox_names.py and fortnite.py do the lookups.
+
+Run: python vlk_app.py   (or double-click "VLK Username Logger.bat")
+The browser can't call Roblox or Fortnite sites directly (CORS), so this small local server does it.
+It only listens on 127.0.0.1 and shuts itself down when the window is closed.
+Saved names live in saved_names.json and the sniper list in watchlist.json, next to this file.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+import webbrowser
+from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+import fortnite
+import lookups
+import updater
+from roblox_names import CHARSETS, WORDS, check, from_pattern, locally_valid, random_name
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+STORES = {"saved": os.path.join(HERE, "saved_names.json"), "watch": os.path.join(HERE, "watchlist.json")}
+SETTINGS = os.path.join(HERE, "settings.json")  # key + webhook live here so they survive restarts
+SECRETS = ("fnKey", "webhook", "repo")
+WEBHOOK_PREFIXES = tuple(f"https://{host}/api/webhooks/" for host in
+                         ("discord.com", "discordapp.com", "canary.discord.com", "ptb.discord.com"))
+TIER_COLORS = {"OG": 0xFFB02E, "EPIC": 0x9B4DFF, "RARE": 0x335FFF, "COMMON": 0x00B06F}
+save_lock = threading.Lock()
+last_ping = time.time()
+bye_at = 0.0  # when the window said it was closing
+
+
+def roblox_json(url, body=None):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json",
+                                                          "User-Agent": "VLKUsernameLogger/1.0"})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        return json.load(r)
+
+
+def owner_of(name):
+    """Who holds a taken name: id, display name and headshot. None for banned/deleted holders."""
+    users = roblox_json("https://users.roblox.com/v1/usernames/users",
+                        {"usernames": [name], "excludeBannedUsers": True}).get("data", [])
+    if not users:
+        return None
+    u = users[0]
+    avatar = ""
+    try:
+        thumbs = roblox_json("https://thumbnails.roblox.com/v1/users/avatar-headshot"
+                             f"?userIds={u['id']}&size=150x150&format=Png").get("data", [])
+        avatar = thumbs[0].get("imageUrl") or "" if thumbs else ""
+    except OSError:
+        pass
+    history = None  # None = Roblox wouldn't say (it rate-limits this endpoint hard)
+    try:
+        h = roblox_json(f"https://users.roblox.com/v1/users/{u['id']}/username-history?limit=25&sortOrder=Desc")
+        history = [x["name"] for x in h.get("data", [])]
+    except (OSError, ValueError, KeyError):
+        pass
+    return {"id": u["id"], "name": u["name"], "displayName": u.get("displayName", u["name"]),
+            "avatar": avatar, "history": history}
+
+
+VALIDATORS = {"fortnite": fortnite.valid, "github": lookups.github_valid, "steam": lookups.steam_valid}
+GAMES = {"fortnite": "Fortnite", "github": "GitHub", "steam": "Steam"}
+
+
+def name_valid(name, platform):
+    return VALIDATORS.get(platform, locally_valid)(name)
+
+
+def check_name(name, platform, fn_key):
+    if platform == "fortnite":
+        return fortnite.check(name, fn_key)
+    if platform == "github":
+        return lookups.check_github(name)
+    if platform == "steam":
+        return lookups.check_steam(name)
+    return check(name, 0.6)
+
+
+def send_discord(url, name, tier, kind="found", platform="roblox"):
+    # only real Discord webhooks, so the app can't be used to post anywhere else
+    if not isinstance(url, str) or not url.startswith(WEBHOOK_PREFIXES):
+        raise ValueError("That isn't a Discord webhook URL")
+    tier = tier if tier in TIER_COLORS else "COMMON"
+    game = GAMES.get(platform, "Roblox")
+    if kind == "test":
+        embed = {"title": "VLK Username Logger is connected", "description": "Free names will show up here.",
+                 "color": 0x00B06F}
+    elif kind == "wish":
+        embed = {"title": "Wishlist item is in the Fortnite Item Shop!", "description": f"**{name}** is in today's shop.",
+                 "color": 0xFFB02E}
+    elif kind == "sniped":
+        embed = {"title": f"Sniper: a {game} name just became free!",
+                 "description": f"`{name}`\nRarity: **{tier}**\nGrab it before someone else does.", "color": 0xFF4D58}
+    else:
+        embed = {"title": f"Free {game} username found", "description": f"`{name}`\nRarity: **{tier}**",
+                 "color": TIER_COLORS[tier]}
+    embed["timestamp"] = datetime.now(timezone.utc).isoformat()
+    req = urllib.request.Request(url, data=json.dumps({"username": "VLK Username Logger", "embeds": [embed]}).encode(),
+                                 headers={"Content-Type": "application/json", "User-Agent": "VLKUsernameLogger/1.0"})
+    urllib.request.urlopen(req, timeout=10).close()
+
+
+def gen_name(q):
+    mode = q.get("mode")
+    try:
+        maxlen = min(20, max(3, int(q.get("maxlen", 20))))
+    except ValueError:
+        maxlen = 20
+    for _ in range(50):  # words can overshoot maxlen; retry a few times
+        if mode in ("pattern", "words"):
+            core = from_pattern(q.get("pattern", "CVCV")[:20], q.get("caps") == "1")
+        else:
+            try:
+                length = min(20, max(3, int(q.get("length", 4))))
+            except ValueError:
+                length = 4
+            core = random_name(length, CHARSETS.get(q.get("chars"), CHARSETS["alnum"]), q.get("underscore") == "1")
+        name = q.get("prefix", "") + core + q.get("suffix", "")
+        if len(name) <= maxlen:
+            break
+    return name
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def reply(self, body, ctype="application/json", status=200):
+        data = (body if isinstance(body, str) else json.dumps(body)).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", ctype + "; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def trusted(self):
+        # blocks other websites (and DNS rebinding) from using this local server
+        return self.headers.get("Host", "").startswith("127.0.0.1:")
+
+    def fn_key(self):
+        return self.headers.get("X-FN-Key", "").strip()
+
+    def do_GET(self):
+        global last_ping
+        if not self.trusted():
+            return self.reply({"error": "forbidden"}, status=403)
+        last_ping = time.time()
+        url = urlparse(self.path)
+        q = {k: v[0] for k, v in parse_qs(url.query).items()}
+        path = url.path
+        try:
+            if path == "/":
+                with open(os.path.join(HERE, "ui.html"), encoding="utf-8") as f:
+                    self.reply(f.read(), "text/html")
+            elif path == "/api/gen":
+                name = gen_name(q)
+                self.reply({"name": name, "valid": name_valid(name, q.get("platform"))})
+            elif path == "/api/check":
+                name, platform = q.get("name", ""), q.get("platform", "roblox")
+                if not name_valid(name, platform):
+                    return self.reply({"code": -1, "message": f"Breaks {GAMES.get(platform, 'Roblox')} name rules"})
+                start = time.time()
+                code, msg = check_name(name, platform, self.fn_key())
+                # check() waits and retries when rate-limited, so a slow answer means "back off"
+                slow = time.time() - start > 2.5 or "rate limiting" in msg
+                self.reply({"code": code, "message": msg, "slow": slow})
+            elif path == "/api/owner":
+                try:
+                    self.reply(owner_of(q.get("name", "")))
+                except (OSError, ValueError, KeyError):
+                    self.reply("null")
+            elif path == "/api/rbx/profile":
+                try:
+                    self.reply(lookups.roblox_profile(q.get("name", "").strip()))
+                except (OSError, ValueError, KeyError) as e:
+                    self.reply({"error": f"Roblox didn't answer ({e})"})
+            elif path == "/api/version":
+                self.reply({"version": updater.current_version()})
+            elif path == "/api/update/check":
+                self.reply(updater.check(q.get("repo", "")))
+            elif path == "/api/fn/console":
+                self.reply(fortnite.console_names(q.get("name", ""), self.fn_key()))
+            elif path == "/api/fn/shop":
+                self.reply(fortnite.shop())
+            elif path == "/api/fn/news":
+                self.reply(fortnite.news(self.fn_key()))
+            elif path == "/api/fn/stats":
+                try:
+                    self.reply(fortnite.stats(q.get("name", "").strip(), q.get("type", "epic"), self.fn_key()))
+                except (ValueError, KeyError, TypeError, AttributeError, IndexError) as e:
+                    self.reply({"error": f"Stats came back in a shape the app didn't expect ({type(e).__name__}: {e})"})
+            elif path == "/api/fn/provider":
+                self.reply({"provider": fortnite.provider(self.fn_key())})
+            elif path in ("/api/saved", "/api/watch"):
+                try:
+                    with open(STORES[path[5:]], encoding="utf-8") as f:
+                        self.reply(f.read())
+                except FileNotFoundError:
+                    self.reply("[]")
+            elif path == "/api/settings":
+                try:
+                    with open(SETTINGS, encoding="utf-8") as f:
+                        self.reply(f.read())
+                except FileNotFoundError:
+                    self.reply("{}")
+            elif path == "/api/words":
+                self.reply(WORDS)
+            elif path == "/api/ping":
+                self.reply("{}")
+            else:
+                self.reply({"error": "not found"}, status=404)
+        except OSError as e:
+            self.reply({"error": f"Couldn't reach the server ({e})"})
+
+    def do_POST(self):
+        global bye_at
+        path = urlparse(self.path).path
+        # sendBeacon can't add headers, so "bye" only needs the host check; worst case it closes the app
+        if self.trusted() and path == "/api/bye":
+            bye_at = time.time()
+            return self.reply("{}")
+        # custom header forces a CORS preflight, which this server never approves for other sites
+        if not self.trusted() or self.headers.get("X-VLK") != "1":
+            return self.reply({"error": "forbidden"}, status=403)
+        try:
+            body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+        except ValueError:
+            return self.reply({"error": "bad json"}, status=400)
+        if path == "/api/discord":
+            try:
+                body = body if isinstance(body, dict) else {}
+                send_discord(body.get("url"), str(body.get("name", ""))[:60], body.get("tier"),
+                             body.get("kind", "found"), body.get("platform", "roblox"))
+                return self.reply({"ok": True})
+            except ValueError as e:
+                return self.reply({"ok": False, "error": str(e)})
+            except OSError as e:
+                return self.reply({"ok": False, "error": f"Discord didn't accept it ({e})"})
+        if path == "/api/update/install":
+            return self.reply(updater.install(str((body or {}).get("repo", ""))))
+        if path == "/api/update/restart":
+            # start the new version, then let this one exit; the new one opens its own window
+            flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+            subprocess.Popen([sys.executable, os.path.join(HERE, "vlk_app.py")], cwd=HERE, creationflags=flags)
+            self.reply({"ok": True})
+            threading.Timer(1.5, lambda: os._exit(0)).start()
+            return
+        if path == "/api/settings":
+            if not isinstance(body, dict) or len(json.dumps(body)) > 50000:
+                return self.reply({"error": "bad settings"}, status=400)
+            with save_lock:
+                # merge, and never let a blank key/webhook overwrite a saved one unless the user cleared it
+                try:
+                    with open(SETTINGS, encoding="utf-8") as f:
+                        merged = json.load(f)
+                except (OSError, ValueError):
+                    merged = {}
+                cleared = body.pop("_clear", [])
+                for k, val in body.items():
+                    if k in SECRETS and val in ("", None) and k not in cleared:
+                        continue
+                    merged[k] = val
+                tmp = SETTINGS + ".tmp"
+                with open(tmp, "w", encoding="utf-8") as f:
+                    json.dump(merged, f, indent=1)
+                os.replace(tmp, SETTINGS)
+            return self.reply("{}")
+        if path not in ("/api/saved", "/api/watch"):
+            return self.reply({"error": "not found"}, status=404)
+        if not (isinstance(body, list) and len(body) <= 10000
+                and all(isinstance(i, dict) and isinstance(i.get("name"), str) for i in body)):
+            return self.reply({"error": "bad list"}, status=400)
+        target = STORES[path[5:]]
+        with save_lock:  # write to a temp file first so a crash can't wipe the list
+            tmp = target + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(body, f, indent=1)
+            os.replace(tmp, target)
+        self.reply("{}")
+
+
+def find_edge():
+    for path in (shutil.which("msedge"),
+                 r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+                 r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"):
+        if path and os.path.exists(path):
+            return path
+
+
+def watchdog():
+    # The window says "bye" when it closes; a reload pings again within a few seconds and cancels it.
+    # Edge slows timers in minimised windows to about once a minute, so silence alone only counts
+    # after 10 minutes (covers a crashed window that never said bye).
+    while True:
+        time.sleep(2)
+        now = time.time()
+        if (bye_at > last_ping and now - bye_at > 5) or now - last_ping > 600:
+            os._exit(0)
+
+
+def main():
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    url = f"http://127.0.0.1:{server.server_port}/"
+    edge = find_edge()
+    if edge and "--browser" not in sys.argv:
+        # --app gives a plain window with no tabs or address bar
+        subprocess.Popen([edge, f"--app={url}", "--window-size=1120,780"])
+    else:
+        webbrowser.open(url)
+    print(f"VLK Username Logger running at {url}")
+    threading.Thread(target=watchdog, daemon=True).start()
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

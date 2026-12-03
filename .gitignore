@@ -1,0 +1,9 @@
+# personal data and secrets: never upload these
+settings.json
+saved_names.json
+watchlist.json
+fortnite_debug.log
+*.tmp
+*.new
+backup/
+__pycache__/

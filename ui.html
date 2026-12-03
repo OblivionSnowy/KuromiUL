@@ -1,0 +1,2156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VLK Username Logger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0c0f;
+    --side: #101216;
+    --surface: #15171c;
+    --surface-2: #1c1f25;
+    --surface-3: #262a32;
+    --border: #23262d;
+    --border-hi: #353a44;
+    --text: #f4f5f7;
+    --text-2: #b4b8c2;
+    --muted: #737886;
+    --green: #00c46f;
+    --green-hi: #19dd86;
+    --green-deep: #008a4e;
+    --red: #ff4d58;
+    --amber: #ffb02e;
+    --accent: #335fff;
+    --accent-hi: #5578ff;
+    --accent-grad: linear-gradient(135deg, #335fff, #5578ff);
+    --glow-1: rgba(51, 95, 255, .16);
+    --glow-2: rgba(0, 196, 111, .08);
+    --display: "Montserrat", "Segoe UI", sans-serif;
+    --display-weight: 800;
+    --display-case: none;
+    --display-size: 22px;
+    --r: 10px;
+    --r-lg: 14px;
+    --ease: cubic-bezier(.2, .8, .2, 1);
+    --mono: "Cascadia Mono", Consolas, monospace;
+  }
+  :root[data-platform="fortnite"] {
+    --accent: #7b5cff;
+    --accent-hi: #9479ff;
+    --accent-grad: linear-gradient(135deg, #1f8bff, #b04dff);
+    --glow-1: rgba(31, 139, 255, .16);
+    --glow-2: rgba(176, 77, 255, .14);
+    --display: "Bebas Neue", "Montserrat", sans-serif;
+    --display-weight: 400;
+    --display-case: uppercase;
+    --display-size: 34px;
+  }
+  :root[data-theme="light"] {
+    --bg: #eef0f3;
+    --side: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f3f4f6;
+    --surface-3: #e5e7eb;
+    --border: #e2e4e8;
+    --border-hi: #cbced4;
+    --text: #15171c;
+    --text-2: #474b55;
+    --muted: #7d828d;
+    --glow-1: rgba(51, 95, 255, .08);
+    --glow-2: rgba(0, 196, 111, .05);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); }
+  body {
+    font: 500 13px/1.45 Montserrat, "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    overflow: hidden;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  a { color: inherit; }
+  img { display: block; }
+
+  /* soft moving colour glows behind everything (gradients only, no blur filter) */
+  .glow { position: fixed; width: 720px; height: 720px; border-radius: 50%; pointer-events: none; z-index: 0; }
+  .glow.a { top: -320px; right: -200px; background: radial-gradient(circle, var(--glow-1), transparent 65%); animation: drift 18s ease-in-out infinite alternate; }
+  .glow.b { bottom: -360px; left: 120px; background: radial-gradient(circle, var(--glow-2), transparent 65%); animation: drift 22s ease-in-out infinite alternate-reverse; }
+
+  .app { position: relative; z-index: 1; display: grid; grid-template-columns: 232px 1fr; height: 100vh; }
+
+  /* ================= sidebar ================= */
+  .side {
+    background: var(--side); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 16px 12px; gap: 14px; overflow-y: auto;
+    transition: background .3s;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 2px 6px; }
+  .logo {
+    width: 36px; height: 36px; flex: none; border-radius: 9px; transform: rotate(-12deg);
+    background: var(--text); color: var(--bg); display: grid; place-items: center;
+    font-weight: 800; font-size: 17px; box-shadow: 0 4px 0 rgba(0,0,0,.35);
+    animation: logoIn .8s var(--ease) both; transition: background .4s, color .4s;
+  }
+  :root[data-platform="fortnite"] .logo { background: var(--accent-grad); color: #fff; }
+  .logo span { transform: rotate(12deg); }
+  .brand b { display: block; font-size: 14px; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; }
+  .brand small { font-size: 11px; color: var(--muted); font-weight: 600; }
+
+  .platforms { position: relative; display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); border-radius: var(--r); padding: 3px; }
+  .platforms .thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 8px; background: var(--surface-3); transition: transform .4s var(--ease), background .4s; }
+  :root[data-platform="fortnite"] .platforms .thumb { transform: translateX(100%); background: var(--accent-grad); }
+  .plat { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; height: 32px; border: 0; background: none; cursor: pointer; font-weight: 800; font-size: 12px; color: var(--muted); transition: color .3s; }
+  .plat.active { color: var(--text); }
+  :root[data-platform="fortnite"] .plat.active { color: #fff; }
+
+  .nav-label { font-size: 10.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; padding: 0 10px; margin-bottom: -8px; }
+  .nav { display: flex; flex-direction: column; gap: 2px; }
+  .nav button {
+    position: relative; display: flex; align-items: center; gap: 11px; height: 38px; padding: 0 10px;
+    border: 0; border-radius: var(--r); background: none; cursor: pointer; color: var(--text-2);
+    font-weight: 700; font-size: 13px; text-align: left; transition: background .2s, color .2s;
+  }
+  .nav button:hover { background: var(--surface-2); color: var(--text); }
+  .nav button.active { background: var(--surface-2); color: var(--text); }
+  .nav button.active::before { content: ""; position: absolute; left: -12px; top: 9px; bottom: 9px; width: 4px; border-radius: 0 4px 4px 0; background: var(--accent-grad); animation: barIn .35s var(--ease); }
+  .nav svg { width: 18px; height: 18px; flex: none; }
+  .nav button.active svg { color: var(--accent-hi); }
+  .nav .count { margin-left: auto; min-width: 20px; padding: 1px 6px; border-radius: 99px; background: var(--surface-3); font-size: 10.5px; text-align: center; color: var(--text-2); transition: transform .3s var(--ease), background .3s; }
+  .nav .count.bump { background: var(--green); color: #fff; transform: scale(1.25); }
+
+  .side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+  .status {
+    display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: var(--r);
+    background: var(--surface); border: 1px solid var(--border); font-size: 11.5px; font-weight: 700; color: var(--muted);
+    transition: color .3s, border-color .3s, background .3s;
+  }
+  .status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; transition: background .3s; }
+  .status.on { color: var(--text); border-color: rgba(0,196,111,.4); }
+  .status.on .dot { background: var(--green); animation: pulse 1.1s ease-in-out infinite; }
+  .status.slow { color: var(--amber); border-color: rgba(255,176,46,.45); }
+  .status.slow .dot { background: var(--amber); }
+
+  /* ================= main ================= */
+  .main { display: flex; flex-direction: column; min-width: 0; height: 100vh; }
+  .pagehead { display: flex; align-items: flex-end; gap: 16px; padding: 22px 28px 14px; }
+  .pagehead h1 {
+    font-family: var(--display); font-weight: var(--display-weight); text-transform: var(--display-case);
+    font-size: var(--display-size); letter-spacing: .01em; line-height: 1.05;
+  }
+  .pagehead p { color: var(--muted); font-weight: 600; margin-top: 3px; }
+  .pagehead .actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .pagehead.swap h1, .pagehead.swap p { animation: rise .4s var(--ease) both; }
+  .content { flex: 1; overflow-y: auto; padding: 4px 28px 28px; }
+  .content::-webkit-scrollbar, .scroll::-webkit-scrollbar { width: 8px; }
+  .content::-webkit-scrollbar-thumb, .scroll::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 99px; }
+
+  .view { display: none; }
+  .view.active { display: block; animation: viewIn .45s var(--ease) both; }
+  .cols { display: grid; grid-template-columns: 360px 1fr; gap: 16px; align-items: start; }
+  .cols.even { grid-template-columns: 1fr 1fr; }
+  .stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+  /* ================= cards ================= */
+  .card {
+    position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);
+    padding: 16px; box-shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 12px 30px -22px rgba(0,0,0,.9);
+    transition: border-color .25s, box-shadow .3s, background .3s;
+  }
+  .view.active .card, .view.active .stat { animation: rise .55s var(--ease) both; }
+  .view.active .stack > :nth-child(2), .view.active .stats > :nth-child(2) { animation-delay: .05s; }
+  .view.active .stack > :nth-child(3), .view.active .stats > :nth-child(3) { animation-delay: .1s; }
+  .view.active .stack > :nth-child(4), .view.active .stats > :nth-child(4) { animation-delay: .15s; }
+  .card:hover { border-color: var(--border-hi); }
+  .card h2 { font-size: 13.5px; font-weight: 800; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .card h2 svg { width: 16px; height: 16px; color: var(--accent-hi); }
+  .card h2 .sub { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--muted); }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 12px 14px; position: relative; overflow: hidden; }
+  .stat::after { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--accent-grad); opacity: .7; }
+  .stat.green::after { background: var(--green); }
+  .stat b { display: block; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat span { font-size: 10.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .stat.green b { color: var(--green-hi); }
+
+  /* ================= inputs ================= */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field label { display: block; font-size: 11px; font-weight: 700; color: var(--text-2); margin-bottom: 5px; }
+  .input, select, textarea {
+    width: 100%; height: 38px; padding: 0 12px; border-radius: var(--r);
+    background: var(--bg); border: 1px solid var(--border); outline: none; font-weight: 600;
+    transition: border-color .2s, box-shadow .2s, background .3s;
+  }
+  textarea { height: 120px; padding: 10px 12px; resize: none; font-family: var(--mono); font-weight: 400; line-height: 1.55; user-select: text; }
+  .input:hover, select:hover, textarea:hover { border-color: var(--border-hi); }
+  .input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+  .input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 500; }
+  .mono { font-family: var(--mono); font-weight: 400; }
+  select { appearance: none; cursor: pointer; padding-right: 30px; background-image: linear-gradient(45deg, transparent 50%, var(--text-2) 50%), linear-gradient(135deg, var(--text-2) 50%, transparent 50%); background-position: calc(100% - 16px) 17px, calc(100% - 12px) 17px; background-size: 4px 4px; background-repeat: no-repeat; }
+  select option { background: var(--surface); }
+  .stepper { display: flex; height: 38px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--r); transition: border-color .2s, box-shadow .2s; }
+  .stepper:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+  .stepper input { width: 100%; min-width: 0; text-align: center; background: none; border: 0; outline: none; font-weight: 700; }
+  .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .stepper button { width: 34px; flex: none; background: none; border: 0; color: var(--text-2); cursor: pointer; font-size: 16px; border-radius: 9px; transition: background .15s, color .15s; }
+  .stepper button:hover { background: var(--surface-2); color: var(--text); }
+  .hint { font-size: 11.5px; color: var(--muted); margin-top: 8px; font-weight: 600; line-height: 1.55; }
+  .hint b { color: var(--text-2); }
+
+  .seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--bg); border-radius: var(--r); padding: 3px; margin-bottom: 14px; }
+  .seg .thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; border-radius: 8px; background: var(--surface-3); transition: transform .4s var(--ease), width .4s var(--ease); }
+  .seg button { position: relative; background: none; border: 0; padding: 8px 4px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 12px; color: var(--muted); transition: color .2s; }
+  .seg button.active { color: var(--text); }
+  .pane { animation: rise .35s var(--ease) both; }
+  .pane.hidden { display: none; }
+
+  .switch { display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; color: var(--text-2); width: fit-content; }
+  .switch input { display: none; }
+  .switch .track { width: 36px; height: 21px; border-radius: 99px; background: var(--surface-3); position: relative; transition: background .25s; flex: none; }
+  .switch .track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 15px; height: 15px; border-radius: 50%; background: var(--text-2); transition: transform .35s var(--ease), background .25s; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  .switch input:checked + .track { background: var(--accent); }
+  .switch input:checked + .track::after { transform: translateX(15px); background: #fff; }
+
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .preset { text-align: left; padding: 9px 11px; border-radius: var(--r); cursor: pointer; background: var(--bg); border: 1px solid var(--border); transition: border-color .2s, background .2s, transform .15s; }
+  .preset:hover { border-color: var(--border-hi); }
+  .preset:active { transform: scale(.97); }
+  .preset.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .preset b { display: block; font-size: 12px; font-weight: 700; }
+  .preset span { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+  /* ================= buttons ================= */
+  .btn {
+    height: 38px; padding: 0 16px; border-radius: var(--r); border: 0; cursor: pointer; white-space: nowrap;
+    background: var(--surface-3); font-weight: 700; font-size: 12.5px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    transition: background .2s, transform .12s, opacity .2s, box-shadow .2s, filter .2s;
+  }
+  .btn svg { width: 15px; height: 15px; }
+  .btn:hover { background: var(--border-hi); }
+  .btn:active { transform: scale(.96); }
+  .btn:disabled { opacity: .4; pointer-events: none; }
+  .btn.accent { background: var(--accent-grad); color: #fff; box-shadow: 0 6px 18px -8px var(--accent); }
+  .btn.accent:hover { filter: brightness(1.12); }
+  .btn.small { height: 30px; padding: 0 11px; font-size: 11.5px; }
+  .btn.ghost { background: none; color: var(--text-2); }
+  .btn.ghost:hover { background: var(--surface-2); color: var(--text); }
+  .btn.danger:hover { color: var(--red); }
+  .play {
+    width: 100%; height: 52px; font-size: 16px; font-weight: 800; color: #fff; position: relative; overflow: hidden;
+    background: var(--green); box-shadow: 0 5px 0 var(--green-deep); border-radius: 12px;
+  }
+  .play svg { width: 18px; height: 18px; fill: currentColor; stroke: none; }
+  .play:hover { background: var(--green-hi); }
+  .play:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--green-deep); }
+  :root[data-platform="fortnite"] .play { background: var(--accent-grad); box-shadow: 0 5px 0 #4b2a9e; }
+  :root[data-platform="fortnite"] .play:hover { filter: brightness(1.12); }
+  .play.running, :root[data-platform="fortnite"] .play.running { background: var(--surface-3); box-shadow: 0 5px 0 #0c0d10; filter: none; }
+  .play.running::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 30%, transparent), transparent); animation: sweep 1.3s linear infinite; }
+  .icon-btn { width: 30px; height: 30px; border-radius: 8px; border: 0; background: none; color: var(--muted); cursor: pointer; display: grid; place-items: center; transition: background .15s, color .15s; flex: none; }
+  .icon-btn:hover { background: var(--surface-3); color: var(--text); }
+  .icon-btn.del:hover { color: var(--red); }
+  .icon-btn svg { width: 15px; height: 15px; }
+  svg { stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .progress { margin-top: 14px; height: 6px; border-radius: 99px; background: var(--bg); overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--accent-grad); transition: width .45s var(--ease); }
+  .meta { display: flex; justify-content: space-between; gap: 10px; margin-top: 7px; font-size: 11.5px; font-weight: 600; color: var(--muted); min-height: 16px; }
+  .meta .ticker { font-family: var(--mono); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ================= tags ================= */
+  .tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 99px; font-size: 10.5px; font-weight: 800; letter-spacing: .03em; white-space: nowrap; }
+  .tag.free { background: rgba(0,196,111,.15); color: var(--green-hi); }
+  .tag.taken { background: rgba(255,77,88,.14); color: var(--red); }
+  .tag.wait { background: var(--surface-3); color: var(--text-2); }
+  .tag.bad { background: rgba(255,176,46,.14); color: var(--amber); }
+  .tag.og { background: linear-gradient(90deg, #ffb02e, #ff6b3d); color: #fff; }
+  .tag.epic { background: rgba(155,77,255,.18); color: #b77dff; }
+  .tag.rare { background: rgba(51,95,255,.16); color: #6f8fff; }
+  .tag.common { background: var(--surface-3); color: var(--muted); }
+  .tag.rbx { background: var(--surface-3); color: var(--text-2); }
+  .tag.fn { background: rgba(123,92,255,.18); color: #9d8cff; }
+
+  /* ================= found tiles ================= */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .tile { border-radius: 12px; overflow: hidden; cursor: pointer; background: var(--surface-2); border: 1px solid var(--border); animation: pop .55s var(--ease) both; transition: transform .25s var(--ease), box-shadow .25s, border-color .25s; }
+  .tile:hover { transform: translateY(-4px); box-shadow: 0 14px 26px -14px rgba(0,0,0,.9); border-color: var(--border-hi); }
+  .tile:active { transform: scale(.96); }
+  .art { height: 76px; display: grid; place-items: center; position: relative; overflow: hidden; font-weight: 800; font-size: 28px; color: rgba(255,255,255,.95); text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  .art::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(45deg, rgba(255,255,255,.07) 0 7px, transparent 7px 14px); }
+  .art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.25) 50%, transparent 70%); transform: translateX(-100%); }
+  .tile:hover .art::after { animation: shine .9s var(--ease); }
+  .art .tag { position: absolute; top: 7px; font-size: 9px; padding: 1px 6px; text-shadow: none; background: rgba(0,0,0,.38); color: #fff; }
+  .art .tag:first-of-type { left: 7px; }
+  .art .tag:last-of-type { right: 7px; }
+  .art .tag.og { background: linear-gradient(90deg, #ffb02e, #ff6b3d); }
+  .tile .label { padding: 8px 10px 9px; }
+  .tile .label b { display: block; font-family: var(--mono); font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile .label span { font-size: 10px; font-weight: 800; color: var(--green-hi); letter-spacing: .05em; }
+  .tile.copied .label span { color: var(--accent-hi); }
+  .empty { color: var(--muted); font-size: 12.5px; font-weight: 600; text-align: center; padding: 34px 12px; grid-column: 1 / -1; }
+  .empty svg { width: 34px; height: 34px; color: var(--border-hi); margin: 0 auto 10px; display: block; stroke-width: 1.6; }
+
+  /* ================= check view ================= */
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row .input { flex: 1; }
+  .result:empty { display: none; }
+  .result { margin-top: 14px; }
+  .verdict { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); animation: pop .45s var(--ease) both; }
+  .avatar { width: 58px; height: 58px; border-radius: 50%; background: var(--surface-3); flex: none; overflow: hidden; display: grid; place-items: center; font-weight: 800; font-size: 22px; color: #fff; }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; animation: fadeIn .4s both; }
+  .who { flex: 1; min-width: 0; }
+  .who > b { display: block; font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
+  .who .line { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: 11.5px; color: var(--muted); font-weight: 600; }
+  .hist { margin-top: 7px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 11px; color: var(--muted); font-weight: 600; }
+  .hist button { border: 0; cursor: pointer; padding: 2px 7px; border-radius: 6px; background: var(--surface-3); color: var(--text-2); font-family: var(--mono); font-size: 11px; transition: background .15s, color .15s; animation: pop .35s var(--ease) both; }
+  .hist button:hover { background: var(--accent); color: #fff; }
+  .consoles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .console { padding: 9px 10px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); animation: pop .4s var(--ease) both; }
+  .console b { display: block; font-size: 11.5px; font-weight: 800; }
+  .console span { font-size: 11px; font-weight: 700; }
+  .console .yes { color: var(--red); } .console .no { color: var(--green-hi); } .console .unk { color: var(--muted); }
+
+  .list { display: flex; flex-direction: column; gap: 6px; }
+  .list.scroll { max-height: 340px; overflow-y: auto; padding-right: 4px; }
+  .list:empty { display: none; }
+  .item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 11px; background: var(--bg); border: 1px solid transparent; animation: slideIn .4s var(--ease) both; transition: background .2s, border-color .2s; }
+  .item:hover { background: var(--surface-2); border-color: var(--border); }
+  .mini { width: 32px; height: 32px; border-radius: 8px; flex: none; display: grid; place-items: center; font-weight: 800; font-size: 14px; color: #fff; }
+  .item .nm { flex: 1; min-width: 0; }
+  .item .nm b { display: block; font-family: var(--mono); font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .nm span { font-size: 10.5px; color: var(--muted); font-weight: 600; }
+  .item .tags { display: flex; gap: 4px; }
+  .item.alert { border-color: rgba(0,196,111,.5); background: rgba(0,196,111,.08); }
+  .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .toolbar .input { flex: 1; min-width: 160px; }
+  .toolbar select { width: auto; }
+  .saved-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 8px; margin-top: 14px; }
+
+  /* ================= shop ================= */
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { height: 30px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-weight: 700; font-size: 11.5px; color: var(--text-2); transition: background .2s, color .2s, border-color .2s; }
+  .chip:hover { border-color: var(--border-hi); color: var(--text); }
+  .chip.active { background: var(--accent-grad); border-color: transparent; color: #fff; }
+  .countdown { font-variant-numeric: tabular-nums; font-weight: 800; padding: 6px 12px; border-radius: 99px; background: var(--surface); border: 1px solid var(--border); font-size: 12px; display: flex; gap: 6px; align-items: center; }
+  .countdown svg { width: 14px; height: 14px; color: var(--accent-hi); }
+  .section-title { font-family: var(--display); font-weight: var(--display-weight); text-transform: var(--display-case); font-size: 22px; margin: 22px 0 10px; display: flex; align-items: center; gap: 10px; }
+  .section-title small { font-family: Montserrat, sans-serif; font-size: 11px; color: var(--muted); font-weight: 700; text-transform: none; }
+  .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .offer { border-radius: 12px; overflow: hidden; position: relative; background: var(--surface-2); animation: pop .5s var(--ease) both; transition: transform .25s var(--ease), box-shadow .25s; }
+  .offer:hover { transform: translateY(-4px) scale(1.02); box-shadow: 0 16px 30px -14px rgba(0,0,0,.95); z-index: 2; }
+  .offer .pic { aspect-ratio: 1; position: relative; overflow: hidden; }
+  .offer .pic > img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s var(--ease); }
+  .offer:hover .pic > img { transform: scale(1.06); }
+  .offer .info { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 9px 9px; background: linear-gradient(transparent, rgba(0,0,0,.85)); color: #fff; }
+  .offer .info b { display: block; font-family: "Bebas Neue", sans-serif; font-weight: 400; font-size: 19px; line-height: 1; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .offer .info small { font-size: 10px; font-weight: 700; opacity: .75; }
+  .price { position: absolute; top: 7px; right: 7px; display: flex; align-items: center; gap: 4px; padding: 3px 7px 3px 5px; border-radius: 99px; background: rgba(0,0,0,.6); color: #fff; font-weight: 800; font-size: 11.5px; }
+  .price img { width: 15px; height: 15px; }
+  .price s { opacity: .55; font-weight: 600; margin-left: 2px; }
+  .offer .strip { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; }
+  .r-legendary { background: #e98d4b; } .r-epic { background: #b83df6; } .r-rare { background: #3c9eff; }
+  .r-uncommon { background: #69bb1e; } .r-common { background: #9a9a9a; } .r-other { background: linear-gradient(90deg, #ff3d8b, #ffd23d, #3dffb6); }
+
+  .skel { border-radius: 12px; background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%); background-size: 200% 100%; animation: skel 1.2s linear infinite; }
+
+  /* ================= stats ================= */
+  .player { display: flex; align-items: center; gap: 16px; }
+  .player .avatar { width: 64px; height: 64px; font-size: 26px; border-radius: 16px; background: var(--accent-grad); }
+  .player h3 { font-family: var(--display); font-weight: var(--display-weight); text-transform: var(--display-case); font-size: 30px; line-height: 1; }
+  .player .lvl { margin-left: auto; text-align: center; padding: 8px 14px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); }
+  .player .lvl b { display: block; font-size: 22px; font-weight: 800; }
+  .player .lvl span { font-size: 10px; font-weight: 800; color: var(--muted); letter-spacing: .06em; }
+  .statgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .bigstat { padding: 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); animation: pop .5s var(--ease) both; }
+  .bigstat b { display: block; font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .bigstat span { font-size: 10.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .bigstat.hl b { background: var(--accent-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  /* ================= news ================= */
+  .season { display: flex; align-items: center; gap: 18px; overflow: hidden; }
+  .season .num { font-family: "Bebas Neue", sans-serif; font-size: 64px; line-height: .85; background: var(--accent-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .season .bar { height: 8px; border-radius: 99px; background: var(--bg); overflow: hidden; margin: 8px 0 6px; }
+  .season .bar i { display: block; height: 100%; background: var(--accent-grad); border-radius: inherit; width: 0; transition: width 1.2s var(--ease); }
+  .news-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .news { padding: 0; overflow: hidden; }
+  .news .pic-wrap { overflow: hidden; }
+  .news img { width: 100%; aspect-ratio: 16 / 8; object-fit: cover; background: var(--surface-2); transition: transform .5s var(--ease); }
+  .news:hover img { transform: scale(1.04); }
+  .news .txt { padding: 14px 16px 16px; }
+  .news h3 { font-family: "Bebas Neue", sans-serif; font-weight: 400; font-size: 24px; line-height: 1.05; margin-bottom: 6px; }
+  .news p { color: var(--text-2); font-size: 12.5px; user-select: text; }
+
+  /* ================= settings ================= */
+  .setting { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 0; }
+  .setting + .setting { border-top: 1px solid var(--border); }
+  .setting b { display: block; font-size: 12.5px; font-weight: 700; }
+  .setting span { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+  input[type=range] { -webkit-appearance: none; width: 150px; height: 6px; border-radius: 99px; background: var(--surface-3); outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.5); transition: transform .15s; }
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+  .provider { display: flex; gap: 6px; align-items: center; margin-top: 10px; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .provider svg { width: 15px; height: 15px; }
+
+  /* ================= toasts + modal ================= */
+  .toasts { position: fixed; top: 16px; right: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 50; pointer-events: none; }
+  .toast {
+    display: flex; align-items: center; gap: 10px; min-width: 220px; max-width: 360px;
+    padding: 11px 14px; border-radius: 12px; font-size: 12.5px; font-weight: 700;
+    background: var(--surface-2); border: 1px solid var(--border-hi); box-shadow: 0 16px 34px -12px rgba(0,0,0,.8);
+    animation: toastIn .45s var(--ease) both;
+  }
+  .toast.out { animation: toastOut .3s ease both; }
+  .toast i { width: 22px; height: 22px; border-radius: 50%; flex: none; display: grid; place-items: center; background: rgba(0,196,111,.18); color: var(--green-hi); font-style: normal; font-size: 12px; font-weight: 800; }
+  .toast.error i { background: rgba(255,77,88,.18); color: var(--red); }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; place-items: center; z-index: 60; }
+  .modal-bg.show { display: grid; animation: fadeIn .25s both; }
+  .modal { width: min(420px, 90vw); text-align: center; padding: 28px; border-radius: 18px; background: var(--surface); border: 1px solid rgba(0,196,111,.5); box-shadow: 0 0 0 6px rgba(0,196,111,.08), 0 30px 60px -20px #000; animation: pop .5s var(--ease) both; }
+  .modal .big { font-family: var(--mono); font-size: 28px; font-weight: 700; margin: 12px 0 6px; color: var(--green-hi); word-break: break-all; }
+  .modal h3 { font-family: "Bebas Neue", sans-serif; font-weight: 400; font-size: 34px; line-height: 1; }
+  .modal p { color: var(--muted); font-weight: 600; margin-bottom: 18px; }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes viewIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes pop { 0% { opacity: 0; transform: scale(.85); } 60% { opacity: 1; transform: scale(1.03); } 100% { transform: none; } }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes logoIn { from { opacity: 0; transform: rotate(-200deg) scale(.4); } to { opacity: 1; transform: rotate(-12deg); } }
+  @keyframes barIn { from { transform: scaleY(0); } to { transform: none; } }
+  @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(0,196,111,.7); } 50% { box-shadow: 0 0 0 5px rgba(0,196,111,0); } }
+  @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+  @keyframes shine { to { transform: translateX(100%); } }
+  @keyframes skel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  @keyframes drift { from { transform: translate(0, 0); } to { transform: translate(-80px, 60px); } }
+  @keyframes toastIn { from { opacity: 0; transform: translateX(30px) scale(.95); } to { opacity: 1; transform: none; } }
+  @keyframes toastOut { to { opacity: 0; transform: translateX(30px); } }
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 68px 1fr; }
+    .brand > div:last-child, .nav button > span:not(.count), .nav-label, .status #statusText, .plat span { display: none; }
+    .nav button { justify-content: center; padding: 0; }
+    .nav .count { position: absolute; top: 2px; right: 2px; margin: 0; }
+    .platforms { grid-template-columns: 1fr; }
+    .platforms .thumb { width: auto; right: 3px; height: calc(50% - 3px); bottom: auto; }
+    :root[data-platform="fortnite"] .platforms .thumb { transform: translateY(100%); }
+    .cols, .cols.even { grid-template-columns: 1fr; }
+    .stats, .statgrid { grid-template-columns: 1fr 1fr; }
+    .content, .pagehead { padding-left: 16px; padding-right: 16px; }
+  }
+
+  /* ===================================================================
+     POLISH LAYER: spotlight cards, gradient edges, rarity tiles, reel,
+     sliding nav highlight, command palette, ripples, confetti
+     =================================================================== */
+  @property --ang { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image: radial-gradient(color-mix(in srgb, var(--text) 7%, transparent) 1px, transparent 1px);
+    background-size: 22px 22px;
+    -webkit-mask-image: radial-gradient(ellipse at 70% 0%, #000 10%, transparent 70%);
+            mask-image: radial-gradient(ellipse at 70% 0%, #000 10%, transparent 70%);
+  }
+  .card::before {
+    content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 80%, transparent), transparent 35%, transparent 65%, color-mix(in srgb, var(--accent-hi) 60%, transparent));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+            mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: 0; transition: opacity .35s;
+  }
+  .card::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, -200px), color-mix(in srgb, var(--accent) 9%, transparent), transparent 60%);
+    opacity: 0; transition: opacity .35s;
+  }
+  .card:hover::before, .card:hover::after { opacity: 1; }
+  .card > * { position: relative; z-index: 1; }
+
+  /* sidebar: one highlight that glides between pages */
+  .side { position: relative; }
+  .glider {
+    position: absolute; left: 12px; right: 12px; height: 38px; border-radius: var(--r); pointer-events: none;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent) 6%, transparent));
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    box-shadow: 0 8px 22px -12px var(--accent);
+    transition: top .45s var(--ease), opacity .3s; z-index: 0;
+  }
+  .glider::before { content: ""; position: absolute; left: -12px; top: 9px; bottom: 9px; width: 4px; border-radius: 0 4px 4px 0; background: var(--accent-grad); }
+  .nav button { z-index: 1; }
+  .nav button.active { background: none; }
+  .nav button.active::before { display: none; }
+  .nav button:hover:not(.active) { background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
+  .palette-btn {
+    display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border-radius: var(--r); cursor: pointer;
+    background: var(--bg); border: 1px solid var(--border); color: var(--muted); font-weight: 600; font-size: 12px; transition: border-color .2s, color .2s;
+  }
+  .palette-btn:hover { border-color: var(--border-hi); color: var(--text-2); }
+  .palette-btn svg { width: 15px; height: 15px; }
+  kbd { margin-left: auto; font: 700 10px Montserrat, sans-serif; padding: 2px 6px; border-radius: 5px; background: var(--surface-3); color: var(--text-2); border-bottom: 2px solid var(--border-hi); }
+  .session { padding: 10px 12px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--border); }
+  .session .status { padding: 0; border: 0; background: none; }
+  .session .mini-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+  .session .mini-stats div { padding: 6px 8px; border-radius: 8px; background: var(--bg); }
+  .session .mini-stats b { display: block; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .session .mini-stats span { font-size: 9.5px; font-weight: 800; color: var(--muted); letter-spacing: .06em; }
+
+  /* the "now checking" reel */
+  .reel { overflow: hidden; padding: 18px 20px; }
+  .reel-top { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; font-weight: 800; letter-spacing: .1em; color: var(--muted); }
+  .reel-top .live { display: flex; align-items: center; gap: 6px; }
+  .reel-top .live i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+  .reel.on .reel-top .live i { background: var(--red); animation: pulse 1.1s infinite; box-shadow: 0 0 0 0 rgba(255,77,88,.6); }
+  .reel-window { height: 64px; overflow: hidden; position: relative; margin: 6px 0 4px;
+    -webkit-mask-image: linear-gradient(transparent, #000 25%, #000 75%, transparent); mask-image: linear-gradient(transparent, #000 25%, #000 75%, transparent); }
+  .reel-name {
+    font-family: "Bebas Neue", sans-serif; font-size: 58px; line-height: 64px; letter-spacing: .02em; white-space: nowrap;
+    background: var(--accent-grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .reel-name.roll { animation: roll .32s var(--ease); }
+  .reel-name.hit { background: linear-gradient(90deg, var(--green), var(--green-hi)); -webkit-background-clip: text; background-clip: text; animation: hit .6s var(--ease); }
+  .reel-meta { display: flex; gap: 18px; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .reel-meta b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .spark { display: flex; align-items: end; gap: 3px; height: 26px; margin-left: auto; }
+  .spark i { width: 5px; border-radius: 2px; background: color-mix(in srgb, var(--accent) 55%, transparent); transition: height .4s var(--ease); }
+  .spark i.hit { background: var(--green); }
+
+  /* rarity tiles */
+  .tile { transform-style: preserve-3d; will-change: transform; position: relative; animation-fill-mode: backwards; }
+  .tile.rt-og { animation-fill-mode: backwards; }
+  .tile.rt-epic { border-color: rgba(155,77,255,.45); box-shadow: 0 10px 28px -16px rgba(155,77,255,.8); }
+  .tile.rt-rare { border-color: rgba(51,95,255,.4); }
+  .tile.rt-og {
+    border: 1.5px solid transparent;
+    background: linear-gradient(var(--surface-2), var(--surface-2)) padding-box,
+                conic-gradient(from var(--ang), #ffb02e, #ff6b3d, #ff4dc4, #7b5cff, #1f8bff, #19dd86, #ffb02e) border-box;
+    box-shadow: 0 12px 34px -14px rgba(255,176,46,.75);
+    animation: pop .55s var(--ease) backwards, spinAng 4s linear infinite;
+  }
+  .tile.rt-og .art::after { animation: shine 2.6s var(--ease) infinite; }
+  .tile .art { transition: transform .3s var(--ease); }
+  .tile:hover .art { transform: translateZ(20px); }
+  .confetti { position: absolute; left: 50%; top: 38px; width: 7px; height: 11px; border-radius: 2px; pointer-events: none; z-index: 5;
+    animation: confetti .95s cubic-bezier(.15,.7,.3,1) forwards; }
+
+  /* buttons: ripple + sheen */
+  .btn, .chip, .plat, .preset { position: relative; overflow: hidden; }
+  .ripple { position: absolute; border-radius: 50%; background: rgba(255,255,255,.35); transform: scale(0); animation: ripple .6s ease-out forwards; pointer-events: none; }
+  .btn.accent::after, .play:not(.running)::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.28) 50%, transparent 65%); transform: translateX(-100%);
+  }
+  .btn.accent:hover::after, .play:not(.running):hover::after { animation: shine .9s var(--ease); }
+  .stat { transition: transform .3s var(--ease), border-color .3s; }
+  .stat:hover { transform: translateY(-2px); border-color: var(--border-hi); }
+  .stat b.tick { animation: tick .4s var(--ease); }
+
+  /* command palette */
+  .pal-bg { position: fixed; inset: 0; z-index: 70; display: none; align-items: flex-start; justify-content: center; padding-top: 14vh; background: rgba(5,6,8,.55); }
+  .pal-bg.show { display: flex; animation: fadeIn .18s both; }
+  .pal { width: min(560px, 92vw); border-radius: 16px; background: var(--surface); border: 1px solid var(--border-hi); box-shadow: 0 40px 80px -20px #000; overflow: hidden; animation: palIn .28s var(--ease) both; }
+  .pal input { width: 100%; height: 54px; padding: 0 18px 0 48px; border: 0; outline: none; background: none; font-size: 15px; font-weight: 600; border-bottom: 1px solid var(--border); }
+  .pal .pal-search { position: relative; }
+  .pal .pal-search svg { position: absolute; left: 18px; top: 18px; width: 18px; height: 18px; color: var(--muted); }
+  .pal ul { list-style: none; margin: 0; padding: 6px; max-height: 340px; overflow-y: auto; }
+  .pal li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; cursor: pointer; font-weight: 700; color: var(--text-2); }
+  .pal li svg { width: 17px; height: 17px; color: var(--muted); }
+  .pal li small { margin-left: auto; font-size: 10.5px; color: var(--muted); font-weight: 700; letter-spacing: .05em; }
+  .pal li.sel { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text); }
+  .pal li.sel svg { color: var(--accent-hi); }
+  .pal .pal-foot { display: flex; gap: 14px; padding: 9px 16px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); font-weight: 600; }
+
+  @keyframes spinAng { to { --ang: 360deg; } }
+  @keyframes roll { from { transform: translateY(70%); opacity: 0; filter: none; } to { transform: none; opacity: 1; } }
+  @keyframes hit { 0% { transform: scale(.9); } 50% { transform: scale(1.08); } 100% { transform: none; } }
+  @keyframes confetti { 0% { transform: translate(-50%, 0) rotate(0); opacity: 1; } 100% { transform: translate(calc(-50% + var(--dx)), var(--dy)) rotate(var(--rot)); opacity: 0; } }
+  @keyframes ripple { to { transform: scale(2.6); opacity: 0; } }
+  @keyframes tick { 0% { transform: translateY(-30%); opacity: .3; } 100% { transform: none; opacity: 1; } }
+  @keyframes palIn { from { opacity: 0; transform: translateY(-12px) scale(.98); } to { opacity: 1; transform: none; } }
+  @media (max-width: 900px) { .glider { left: 8px; right: 8px; } .palette-btn span, .palette-btn kbd, .session .mini-stats { display: none; } }
+
+  /* ================= v2: more platforms, profile page, appearance, wishlist, updates ================= */
+  :root[data-platform="github"] { --accent: #2f81f7; --accent-hi: #58a6ff; --accent-grad: linear-gradient(135deg, #2f81f7, #a371f7); --glow-1: rgba(47,129,247,.15); --glow-2: rgba(163,113,247,.1); }
+  :root[data-platform="steam"] { --accent: #1a9fff; --accent-hi: #66c0f4; --accent-grad: linear-gradient(135deg, #1a44c2, #66c0f4); --glow-1: rgba(102,192,244,.15); --glow-2: rgba(26,68,194,.14); }
+  :root[data-platform="github"] .play, :root[data-platform="steam"] .play { background: var(--accent-grad); box-shadow: 0 5px 0 color-mix(in srgb, var(--accent) 45%, #000); }
+  :root[data-platform="github"] .play:hover, :root[data-platform="steam"] .play:hover { filter: brightness(1.12); }
+  :root[data-platform] .play.running { background: var(--surface-3); box-shadow: 0 5px 0 #0c0d10; filter: none; }
+  :root:not([data-platform="roblox"]) .logo { background: var(--accent-grad); color: #fff; }
+  .platforms { grid-template-columns: 1fr 1fr; }
+  .platforms .thumb { width: 0; height: 0; top: 0; left: 0; bottom: auto; transition: transform .4s var(--ease), width .4s var(--ease), height .4s var(--ease), background .4s; }
+  :root:not([data-platform="roblox"]) .platforms .thumb { background: var(--accent-grad); }
+  :root:not([data-platform="roblox"]) .plat.active { color: #fff; }
+  .tag.gh { background: rgba(47,129,247,.16); color: #79b8ff; }
+  .tag.st { background: rgba(102,192,244,.16); color: #66c0f4; }
+
+  /* roblox profile */
+  .prof { display: grid; grid-template-columns: 260px 1fr; gap: 16px; }
+  .prof-av { border-radius: var(--r-lg); overflow: hidden; position: relative; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--accent) 40%, var(--surface-2)), var(--surface)); border: 1px solid var(--border); min-height: 260px; }
+  .prof-av img { width: 100%; aspect-ratio: 1; object-fit: contain; animation: pop .6s var(--ease) both; }
+  .presence { position: absolute; left: 12px; top: 12px; display: flex; gap: 6px; align-items: center; padding: 4px 10px; border-radius: 99px; background: rgba(0,0,0,.55); color: #fff; font-size: 11px; font-weight: 800; }
+  .presence i { width: 8px; height: 8px; border-radius: 50%; background: #9aa0a6; }
+  .presence.p-online i { background: #00b0ff; } .presence.p-game i { background: var(--green); animation: pulse 1.1s infinite; } .presence.p-studio i { background: var(--amber); }
+  .prof h3 { font-family: var(--display); font-weight: var(--display-weight); text-transform: var(--display-case); font-size: 32px; line-height: 1.05; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .verified { width: 20px; height: 20px; color: #fff; background: var(--accent); border-radius: 50%; display: inline-grid; place-items: center; }
+  .verified svg { width: 12px; height: 12px; stroke-width: 3; }
+  .prof .handle { color: var(--muted); font-weight: 700; margin: 2px 0 10px; }
+  .prof .bio { color: var(--text-2); white-space: pre-wrap; max-height: 96px; overflow-y: auto; user-select: text; font-size: 12.5px; margin: 10px 0 12px; }
+  .groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .group { display: flex; gap: 10px; align-items: center; padding: 10px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); animation: pop .45s var(--ease) both; text-decoration: none; transition: border-color .2s, transform .2s var(--ease); }
+  .group:hover { border-color: var(--border-hi); transform: translateY(-2px); }
+  .group img, .group .gph { width: 42px; height: 42px; border-radius: 10px; flex: none; background: var(--surface-3); }
+  .group b { display: block; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .group span { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .prof .bigstat b { font-size: 20px; }
+  .prof .bigstat { padding: 12px; min-width: 0; }
+  .badges { display: flex; gap: 10px; flex-wrap: wrap; }
+  .badge { width: 64px; text-align: center; font-size: 10px; font-weight: 700; color: var(--muted); animation: pop .45s var(--ease) both; }
+  .badge img { width: 56px; height: 56px; margin: 0 auto 4px; border-radius: 50%; background: var(--surface-3); }
+  .badge span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* appearance */
+  .swatches { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: transform .2s var(--ease), border-color .2s; box-shadow: 0 0 0 2px var(--surface) inset; }
+  .swatch:hover { transform: scale(1.12); }
+  .swatch.active { border-color: var(--text); }
+  .swatch.auto { background: conic-gradient(#335fff, #b04dff, #19dd86, #ffb02e, #335fff); }
+  .swatch.custom { position: relative; overflow: hidden; background: var(--surface-3); display: grid; place-items: center; color: var(--text-2); font-weight: 800; }
+  .swatch.custom input { position: absolute; inset: -6px; opacity: 0; cursor: pointer; }
+  .opts { display: flex; gap: 6px; }
+  .opts button { height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); cursor: pointer; font-weight: 700; font-size: 11.5px; color: var(--text-2); transition: all .2s; }
+  .opts button.active { background: var(--accent-grad); color: #fff; border-color: transparent; }
+  :root[data-bg="midnight"]:not([data-theme="light"]) { --bg: #070b14; --side: #0a0f1c; --surface: #0e1424; --surface-2: #141b2e; --surface-3: #1d2640; --border: #1a2238; --border-hi: #2a3554; }
+  :root[data-bg="oled"]:not([data-theme="light"]) { --bg: #000; --side: #050505; --surface: #0a0a0a; --surface-2: #121212; --surface-3: #1c1c1c; --border: #171717; --border-hi: #2a2a2a; }
+  :root.no-glow .glow, :root.no-glow body::before { display: none; }
+  :root.calm *, :root.calm *::before, :root.calm *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+
+  /* wishlist */
+  .heart { position: absolute; top: 7px; left: 7px; z-index: 3; width: 28px; height: 28px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center; background: rgba(0,0,0,.55); color: #fff; opacity: 0; transition: opacity .2s, transform .2s var(--ease), background .2s; }
+  .heart svg { width: 15px; height: 15px; }
+  .offer:hover .heart, .heart.on { opacity: 1; }
+  .heart:hover { transform: scale(1.12); }
+  .heart.on { background: #ff4d6d; }
+  .heart.on svg { fill: currentColor; }
+  .offer.wished { box-shadow: 0 0 0 2px #ffb02e, 0 14px 30px -14px rgba(255,176,46,.8); }
+  .wishbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .wish-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px 0 11px; border-radius: 99px; background: rgba(255,77,109,.14); color: #ff8fa3; font-weight: 700; font-size: 11.5px; animation: pop .35s var(--ease) both; }
+  .wish-chip.live { background: linear-gradient(90deg, #ffb02e, #ff6b3d); color: #fff; }
+  .wish-chip button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 14px; line-height: 1; opacity: .75; }
+
+  /* updates */
+  .update-banner { display: none; padding: 10px 12px; border-radius: var(--r); background: var(--accent-grad); color: #fff; font-size: 11.5px; font-weight: 700; cursor: pointer; animation: rise .5s var(--ease) both; }
+  .update-banner.show { display: block; }
+  .update-banner b { display: block; font-size: 12.5px; }
+  .notes { white-space: pre-wrap; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 12px; color: var(--text-2); user-select: text; }
+  @media (max-width: 900px) { .prof { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
+</style>
+</head>
+<body>
+<div class="glow a"></div><div class="glow b"></div>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo"><span>V</span></div>
+      <div><b>VLK Username<br>Logger</b><small id="brandSub">Roblox mode</small></div>
+    </div>
+    <button class="palette-btn" id="palBtn"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Quick actions</span><kbd>Ctrl K</kbd></button>
+    <div class="glider" id="glider"></div>
+    <div class="platforms">
+      <div class="thumb"></div>
+      <button class="plat active" data-p="roblox">R <span>Roblox</span></button>
+      <button class="plat" data-p="fortnite">F <span>Fortnite</span></button>
+      <button class="plat" data-p="github">G <span>GitHub</span></button>
+      <button class="plat" data-p="steam">S <span>Steam</span></button>
+    </div>
+
+    <div class="nav-label">Usernames</div>
+    <nav class="nav">
+      <button data-view="gen" class="active" title="Generate"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Generate</span></button>
+      <button data-view="check" title="Check"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Check</span></button>
+      <button data-view="saved" title="Saved"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>Saved</span><span class="count" id="savedCount">0</span></button>
+      <button data-view="sniper" title="Name Sniper"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.5"/></svg><span>Name Sniper</span><span class="count" id="watchCount">0</span></button>
+    </nav>
+
+    <div class="nav-label">Roblox</div>
+    <nav class="nav">
+      <button data-view="rbx" title="Profile Lookup"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profile Lookup</span></button>
+    </nav>
+
+    <div class="nav-label">Fortnite</div>
+    <nav class="nav">
+      <button data-view="shop" title="Item Shop"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Item Shop</span></button>
+      <button data-view="stats" title="Player Stats"><svg viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/></svg><span>Player Stats</span></button>
+      <button data-view="news" title="News &amp; Season"><svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5"/></svg><span>News &amp; Season</span></button>
+    </nav>
+
+    <div class="side-foot">
+      <nav class="nav">
+        <button data-view="settings" title="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Settings</span></button>
+      </nav>
+      <div class="update-banner" id="updateBanner"><b id="updateTitle">Update available</b>Click to see what's new</div>
+      <div class="session">
+        <div class="status" id="status"><span class="dot"></span><span id="statusText">Idle</span></div>
+        <div class="mini-stats"><div><b id="mChecked">0</b><span>CHECKED</span></div><div><b id="mFree">0</b><span>FREE</span></div></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="pagehead" id="pagehead">
+      <div><h1 id="pageTitle">Generate</h1><p id="pageSub">Make names and find the free ones</p></div>
+      <div class="actions" id="pageActions"></div>
+    </header>
+
+    <div class="content" id="content">
+      <!-- ================= GENERATE ================= -->
+      <section class="view active" id="view-gen">
+        <div class="cols">
+          <div class="stack">
+            <div class="card">
+              <h2><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Name style</h2>
+              <div class="seg" id="seg">
+                <div class="thumb"></div>
+                <button class="active" data-mode="random">Random</button>
+                <button data-mode="words">Words</button>
+                <button data-mode="pattern">Pattern</button>
+              </div>
+              <div class="pane" id="pane-random">
+                <div class="grid2">
+                  <div class="field"><label>Length</label>
+                    <div class="stepper"><button data-step="-1">−</button><input id="length" type="number" value="4" min="3" max="20"><button data-step="1">+</button></div>
+                  </div>
+                  <div class="field"><label>Characters</label>
+                    <select id="chars"><option value="alnum">Letters + digits</option><option value="letters">Letters only</option><option value="digits">Digits only</option></select>
+                  </div>
+                </div>
+                <label class="switch" style="margin-top:12px"><input type="checkbox" id="underscore" checked><span class="track"></span>Include one underscore</label>
+              </div>
+              <div class="pane hidden" id="pane-words">
+                <div class="presets">
+                  <button class="preset active" data-p="WW"><b>Word + Word</b><span>BlazeWolf</span></button>
+                  <button class="preset" data-p="WDD"><b>Word + 2 digits</b><span>Nova42</span></button>
+                  <button class="preset" data-p="W_W"><b>Word _ Word</b><span>Frost_Fang</span></button>
+                  <button class="preset" data-p="WCV"><b>Word + syllable</b><span>Pixelra</span></button>
+                </div>
+                <div class="grid2" style="margin-top:10px">
+                  <div class="field"><label>Max length</label>
+                    <div class="stepper"><button data-step="-1">−</button><input id="maxlen" type="number" value="12" min="3" max="20"><button data-step="1">+</button></div>
+                  </div>
+                  <div class="field" style="display:flex;align-items:end;padding-bottom:9px">
+                    <label class="switch"><input type="checkbox" id="caps" checked><span class="track"></span>Capitalize</label>
+                  </div>
+                </div>
+              </div>
+              <div class="pane hidden" id="pane-pattern">
+                <div class="field"><label>Pattern</label><input class="input mono" id="pattern" value="CVCV" spellcheck="false"></div>
+                <div class="hint"><b>C</b> consonant · <b>V</b> vowel · <b>L</b> letter · <b>D</b> digit · <b>?</b> any · <b>W</b> word · <b>_</b> underscore</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Search options</h2>
+              <div class="grid2">
+                <div class="field"><label>Prefix</label><input class="input mono" id="prefix" placeholder="none" spellcheck="false"></div>
+                <div class="field"><label>Suffix</label><input class="input mono" id="suffix" placeholder="none" spellcheck="false"></div>
+                <div class="field"><label>Find</label>
+                  <div class="stepper"><button data-step="-1">−</button><input id="count" type="number" value="5" min="1" max="100"><button data-step="1">+</button></div>
+                </div>
+                <div class="field"><label>Max tries</label>
+                  <div class="stepper"><button data-step="-50">−</button><input id="maxTries" type="number" value="300" min="10" max="5000"><button data-step="50">+</button></div>
+                </div>
+                <div class="field"><label>Hunt for</label>
+                  <select id="minRarity"><option value="any">Any free name</option><option value="rare">Rare or better</option><option value="epic">Epic or better</option><option value="og">OG only</option></select>
+                </div>
+                <div class="field"><label>Speed</label>
+                  <select id="speed"><option value="1">Normal</option><option value="2">Fast · 2×</option><option value="3">Turbo · 3×</option><option value="4">Insane · 4×</option></select>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <button class="btn play" id="startBtn"></button>
+              <div class="progress"><i id="bar"></i></div>
+              <div class="meta"><span id="runStats">Ready</span><span class="ticker" id="ticker"></span></div>
+            </div>
+          </div>
+
+          <div class="stack">
+            <div class="card reel" id="reel">
+              <div class="reel-top"><span class="live"><i></i><span id="reelState">READY</span></span><span id="reelPlat">ROBLOX</span></div>
+              <div class="reel-window"><div class="reel-name" id="reelName">Press start</div></div>
+              <div class="reel-meta"><span><b id="reelSpeed">0</b> checks/min</span><span><b id="reelFound">0</b> found this run</span><div class="spark" id="spark"></div></div>
+            </div>
+            <div class="stats">
+              <div class="stat"><b id="sChecked">0</b><span>Checked</span></div>
+              <div class="stat green"><b id="sFree">0</b><span>Free</span></div>
+              <div class="stat"><b id="sRate">0%</b><span>Hit rate</span></div>
+              <div class="stat"><b id="sBest">—</b><span>Best find</span></div>
+            </div>
+            <div class="card">
+              <h2><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>Found this session <span class="sub">click a tile to copy</span></h2>
+              <div class="tiles" id="tiles"><div class="empty"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Press Start and free names land here.</div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= CHECK ================= -->
+      <section class="view" id="view-check">
+        <div class="cols even">
+          <div class="stack">
+            <div class="card">
+              <h2><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Check a name</h2>
+              <div class="row">
+                <input class="input mono" id="single" placeholder="type a username" spellcheck="false">
+                <button class="btn accent" id="checkBtn">Check</button>
+              </div>
+              <div class="result" id="singleResult"></div>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="card">
+              <h2><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Bulk check <span class="sub">one per line or commas</span></h2>
+              <textarea id="bulk" placeholder="CoolName&#10;another_one&#10;xyz9" spellcheck="false"></textarea>
+              <div class="row" style="margin-top:10px">
+                <button class="btn accent" id="bulkBtn">Check all</button>
+                <button class="btn" id="importBtn">Import .txt</button>
+                <input type="file" id="importFile" accept=".txt,.csv,text/plain" hidden>
+                <span class="hint" id="bulkStats" style="margin:0 0 0 auto"></span>
+              </div>
+              <div class="list scroll" id="bulkList" style="margin-top:12px"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SAVED ================= -->
+      <section class="view" id="view-saved">
+        <div class="card">
+          <div class="toolbar">
+            <input class="input mono" id="filter" placeholder="search saved names…" spellcheck="false">
+            <select id="platFilter"><option value="all">All games</option><option value="roblox">Roblox</option><option value="fortnite">Fortnite</option></select>
+            <select id="sort"><option value="new">Newest</option><option value="rarity">Rarest</option><option value="length">Shortest</option><option value="az">A–Z</option></select>
+            <button class="btn small" id="recheckBtn"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg>Recheck all</button>
+            <button class="btn small ghost" id="exportBtn">Export .txt</button>
+            <button class="btn small ghost" id="csvBtn">Export .csv</button>
+            <button class="btn small ghost danger" id="clearSavedBtn">Clear</button>
+          </div>
+          <div class="saved-grid" id="savedList"></div>
+          <div class="empty" id="savedEmpty"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Free names you find are saved here, even after you close the app.</div>
+        </div>
+      </section>
+
+      <!-- ================= SNIPER ================= -->
+      <section class="view" id="view-sniper">
+        <div class="cols">
+          <div class="stack">
+            <div class="card">
+              <h2><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Watch a taken name</h2>
+              <div class="row">
+                <input class="input mono" id="watchName" placeholder="name you want" spellcheck="false">
+                <button class="btn accent" id="watchAdd">Add</button>
+              </div>
+              <div class="hint">Adds it for the game you're on now. Separate several with commas to add them all.</div>
+            </div>
+            <div class="card">
+              <h2><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Sniper</h2>
+              <div class="field"><label>Check every</label>
+                <select id="snipeEvery"><option value="1">1 minute</option><option value="2">2 minutes</option><option value="5" selected>5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option></select>
+              </div>
+              <button class="btn play" id="snipeBtn" style="margin-top:14px"></button>
+              <div class="meta" style="margin-top:12px"><span id="snipeStatus">Not running</span><span id="snipeNext"></span></div>
+              <div class="hint">Keep the app open (minimised is fine). When a name frees up you get a pop-up, a sound, a Windows notification and a Discord ping if that's on. Taken names are rarely released, so be patient.</div>
+            </div>
+          </div>
+          <div class="card">
+            <h2><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.5"/></svg>Watch list <span class="sub" id="watchSub"></span></h2>
+            <div class="list" id="watchList"></div>
+            <div class="empty" id="watchEmpty"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Add names you want and the sniper keeps checking them.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SHOP ================= -->
+      <section class="view" id="view-shop">
+        <div class="toolbar" style="margin-bottom:6px">
+          <input class="input" id="shopSearch" placeholder="search the shop…" spellcheck="false" style="max-width:240px">
+          <select id="shopSort"><option value="shop">Shop order</option><option value="high">Price: high to low</option><option value="low">Price: low to high</option><option value="az">A–Z</option></select>
+        </div>
+        <div class="chips" id="shopTypes" style="margin-top:10px"></div>
+        <div class="wishbar">
+          <input class="input" id="wishInput" placeholder="add a skin to your wishlist…" spellcheck="false" style="max-width:240px;height:32px">
+          <button class="btn small" id="wishAdd"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg>Wishlist</button>
+          <div class="chips" id="wishChips"></div>
+        </div>
+        <div id="shopBody"></div>
+      </section>
+
+      <!-- ================= STATS ================= -->
+      <section class="view" id="view-stats">
+        <div class="card" style="margin-bottom:16px">
+          <div class="row">
+            <input class="input" id="statsName" placeholder="player name" spellcheck="false">
+            <select id="statsType" style="width:150px"><option value="epic">Epic</option><option value="psn">PlayStation</option><option value="xbl">Xbox</option></select>
+            <button class="btn accent" id="statsBtn"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Search</button>
+          </div>
+          <div class="chips" id="recentStats" style="margin-top:10px"></div>
+        </div>
+        <div id="statsBody"></div>
+      </section>
+
+      <!-- ================= ROBLOX PROFILE ================= -->
+      <section class="view" id="view-rbx">
+        <div class="card" style="margin-bottom:16px">
+          <div class="row">
+            <input class="input" id="rbxName" placeholder="Roblox username" spellcheck="false">
+            <button class="btn accent" id="rbxBtn"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Look up</button>
+          </div>
+          <div class="chips" id="rbxRecent" style="margin-top:10px"></div>
+        </div>
+        <div id="rbxBody"></div>
+      </section>
+
+      <!-- ================= NEWS ================= -->
+      <section class="view" id="view-news">
+        <div id="seasonBox"></div>
+        <div class="news-grid" id="newsBody"></div>
+      </section>
+
+      <!-- ================= SETTINGS ================= -->
+      <section class="view" id="view-settings">
+        <div class="cols even">
+          <div class="stack">
+            <div class="card">
+              <h2>General</h2>
+              <div class="setting"><div><b>Delay between checks</b><span id="delayLabel"></span></div><input type="range" id="delay" min="0.3" max="2" step="0.1"></div>
+              <div class="setting"><div><b>Light mode</b><span>Switch between dark and light</span></div><label class="switch"><input type="checkbox" id="light"><span class="track"></span></label></div>
+              <div class="setting"><div><b>Sound on find</b><span>Plays a ding when a free name turns up</span></div><label class="switch"><input type="checkbox" id="sound"><span class="track"></span></label></div>
+              <div class="setting"><div><b>Auto-save free names</b><span>Adds every free name to Saved</span></div><label class="switch"><input type="checkbox" id="autosave"><span class="track"></span></label></div>
+              <div class="setting"><div><b>Windows notifications</b><span>Pop-up alerts from the Name Sniper</span></div><label class="switch"><input type="checkbox" id="notify"><span class="track"></span></label></div>
+            </div>
+            <div class="card">
+              <h2>Appearance</h2>
+              <div class="setting"><div><b>Accent colour</b><span>Auto follows the game you're on</span></div>
+                <div class="swatches" id="swatches"></div></div>
+              <div class="setting"><div><b>Background</b><span>Used in dark mode</span></div>
+                <div class="opts" id="bgOpts"><button data-v="dark">Dark</button><button data-v="midnight">Midnight</button><button data-v="oled">OLED</button></div></div>
+              <div class="setting"><div><b>Size</b><span>Scale the whole app</span></div>
+                <div class="opts" id="scaleOpts"><button data-v="0.9">Small</button><button data-v="1">Normal</button><button data-v="1.1">Large</button></div></div>
+              <div class="setting"><div><b>Background glow</b><span>The soft moving colours</span></div><label class="switch"><input type="checkbox" id="glowOn"><span class="track"></span></label></div>
+              <div class="setting"><div><b>Reduce motion</b><span>Turn off animations</span></div><label class="switch"><input type="checkbox" id="calmOn"><span class="track"></span></label></div>
+            </div>
+            <div class="card">
+              <h2>Updates</h2>
+              <div class="setting" style="padding-top:0"><div><b>Version <span id="verNow" style="color:var(--text)">…</span></b><span id="updateStatus">Set your GitHub repo to get updates</span></div>
+                <button class="btn small" id="updateCheck">Check now</button></div>
+              <div class="field"><label>GitHub repo</label><input class="input mono" id="repo" placeholder="your-name/vlk-username-logger" spellcheck="false"></div>
+              <div id="updateBox"></div>
+              <div class="hint">The app checks this repo when it opens. Updates only install after you click Install, your current files are backed up to the <b>backup</b> folder first, and only the app's own files can be replaced.</div>
+            </div>
+            <div class="card">
+              <h2>About</h2>
+              <p class="hint" style="margin:0 0 8px">Rarity <span class="tag og">OG</span> <span class="tag epic">EPIC</span> <span class="tag rare">RARE</span> <span class="tag common">COMMON</span> is scored from length, no digits or symbols, easy to say, real words and repeated letters.</p>
+              <p class="hint" style="margin:0">"Free" means the site would accept the name right now; anyone can still claim it first. Saved names live in <b>saved_names.json</b> and the sniper list in <b>watchlist.json</b> in the app folder.</p>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="card">
+              <h2>Fortnite API key</h2>
+              <input class="input mono" id="fnKey" type="password" placeholder="paste your key" spellcheck="false">
+              <div class="provider" id="providerLine"></div>
+              <div class="hint">A free key from <b>api-fortnite.com</b> or <b>dash.fortnite-api.com</b> works; the app figures out which. It powers Fortnite name checks, console names, player stats and (api-fortnite.com only) season dates. The Item Shop and news work without a key.</div>
+            </div>
+            <div class="card">
+              <h2>Discord alerts</h2>
+              <div class="row">
+                <input class="input mono" id="webhook" type="password" placeholder="https://discord.com/api/webhooks/…" spellcheck="false">
+                <button class="btn" id="testHook">Test</button>
+              </div>
+              <label class="switch" style="margin-top:12px"><input type="checkbox" id="discordOn"><span class="track"></span>Send every free name to Discord</label>
+              <div class="hint">Channel settings → Integrations → Webhooks → New Webhook → Copy URL. Anyone with the URL can post in that channel, so keep it private.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<div class="pal-bg" id="palBg"><div class="pal">
+  <div class="pal-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="palInput" placeholder="Type a command or page…" spellcheck="false"></div>
+  <ul id="palList"></ul>
+  <div class="pal-foot"><span>↑↓ move</span><span>Enter run</span><span>Esc close</span></div>
+</div></div>
+<div class="modal-bg" id="modal"><div class="modal">
+  <h3>Name sniped!</h3>
+  <div class="big" id="modalName"></div>
+  <p id="modalSub"></p>
+  <div class="row" style="justify-content:center">
+    <button class="btn accent" id="modalCopy">Copy name</button>
+    <button class="btn" id="modalClose">Close</button>
+  </div>
+</div></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ICON = {
+  copy: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
+  del: '<svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  play: '<svg viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>',
+  stop: '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
+  clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+  key: '<svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg>',
+};
+
+// ================= settings (per-machine conveniences) =================
+const settings = { delay: 0.6, sound: true, autosave: true, light: false, notify: true, webhook: "", discordOn: false, fnKey: "", platform: "roblox", recent: [] };
+// settings live in settings.json in the app folder: the app gets a new port each launch,
+// and the browser's own storage is tied to the port, so it would forget them
+let settingsTimer, settingsLoaded = false;
+const saveSettings = (clear) => {
+  if (!settingsLoaded) return; // never save defaults over the real settings before they've loaded
+  if (clear) settings._clear = [...new Set([...(settings._clear || []), clear])];
+  clearTimeout(settingsTimer);
+  settingsTimer = setTimeout(() => { postJSON("/api/settings", settings).catch(() => {}); delete settings._clear; }, 250);
+};
+
+// every call carries the Fortnite key in a header (never in the URL)
+const api = path => fetch(path, { headers: { "X-FN-Key": settings.fnKey } }).then(r => r.json());
+const postJSON = (path, body) => fetch(path, {
+  method: "POST", headers: { "Content-Type": "application/json", "X-VLK": "1" }, body: JSON.stringify(body),
+}).then(r => r.json());
+
+// keep the local server alive; tell it when the window closes
+setInterval(() => fetch("/api/ping").catch(() => {}), 3000);
+window.addEventListener("pagehide", () => navigator.sendBeacon("/api/bye"));
+
+// ================= toasts, sound =================
+function toast(msg, error) {
+  const t = document.createElement("div");
+  t.className = "toast" + (error ? " error" : "");
+  t.innerHTML = `<i>${error ? "!" : "✓"}</i><span></span>`;
+  t.querySelector("span").textContent = msg;
+  $("toasts").prepend(t);
+  while ($("toasts").children.length > 4) $("toasts").lastChild.remove();
+  setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 300); }, 2600);
+}
+let audio;
+function tone(freqs, gap = .08, vol = .12) {
+  if (!settings.sound) return;
+  try {
+    audio = audio || new AudioContext();
+    const t = audio.currentTime;
+    freqs.forEach((f, i) => {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = "triangle"; o.frequency.value = f;
+      g.gain.setValueAtTime(.0001, t + i * gap);
+      g.gain.exponentialRampToValueAtTime(vol, t + i * gap + .01);
+      g.gain.exponentialRampToValueAtTime(.0001, t + i * gap + .28);
+      o.connect(g).connect(audio.destination);
+      o.start(t + i * gap); o.stop(t + i * gap + .3);
+    });
+  } catch (e) {}
+}
+const ding = () => tone([988, 1319]);
+const alarm = () => tone([880, 1175, 1568, 880, 1175, 1568], .12, .16);
+
+// ================= rarity + visuals =================
+let WORDSET = new Set();
+const isWords = c => WORDSET.has(c) || [...Array(Math.max(0, c.length - 5))].some((_, i) => WORDSET.has(c.slice(0, i + 3)) && WORDSET.has(c.slice(i + 3)));
+function rarity(name) {
+  const n = name.toLowerCase(), core = n.replace(/[_ .-]/g, "");
+  let s = { 3: 45, 4: 35, 5: 22, 6: 12, 7: 6 }[n.length] || 0;
+  if (!/[_ .-]/.test(n)) s += 8;
+  if (!/\d/.test(n)) s += 8;
+  if (/^[a-z]+$/.test(core) && /[aeiouy]/.test(core) && !/[^aeiouy]{3}/.test(core)) s += 10; // easy to say
+  if (isWords(core)) s += 12;
+  if (new Set(core).size <= 2) s += 10; // aaaa, abab
+  const tier = s >= 60 ? "og" : s >= 42 ? "epic" : s >= 28 ? "rare" : "common";
+  return { score: s, tier, label: tier.toUpperCase() };
+}
+const rarityTag = name => { const r = rarity(name); return `<span class="tag ${r.tier}">${r.label}</span>`; };
+const PLATFORM = {
+  roblox: { label: "Roblox", short: "ROBLOX", tag: "rbx", max: 20 },
+  fortnite: { label: "Fortnite", short: "FORTNITE", tag: "fn", max: 16 },
+  github: { label: "GitHub", short: "GITHUB", tag: "gh", max: 39, profile: n => "https://github.com/" + encodeURIComponent(n), taken: "a GitHub account uses this name" },
+  steam: { label: "Steam", short: "STEAM", tag: "st", max: 32, profile: n => "https://steamcommunity.com/id/" + encodeURIComponent(n), taken: "a Steam profile uses this custom URL" },
+};
+const plat = p => PLATFORM[p] || PLATFORM.roblox;
+const platTag = p => `<span class="tag ${plat(p).tag}">${plat(p).short}</span>`;
+const GRADS = [["#335fff", "#7b5cff"], ["#00b06f", "#00d4a4"], ["#ff4d58", "#ff9a3c"], ["#ffb02e", "#ff6b3d"],
+  ["#9b4dff", "#ff4dc4"], ["#00a2ff", "#00e0ff"], ["#3dbb5f", "#a6e22e"], ["#ff5fa2", "#ff8f6b"]];
+function grad(name) {
+  let h = 0;
+  for (const c of name.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const [a, b] = GRADS[h % GRADS.length];
+  return `background:linear-gradient(135deg,${a},${b})`;
+}
+const initial = name => esc((String(name).trim()[0] || "?").toUpperCase());
+function copy(text, label) { return navigator.clipboard.writeText(text).then(() => toast("Copied " + (label || text))); }
+function download(filename, text, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = filename; a.click();
+}
+function countUp(el, to, decimals = 0, suffix = "") {
+  const start = performance.now(), dur = 900;
+  const step = now => {
+    const p = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = (to * e).toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + suffix;
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  // animation frames pause while the window is hidden; make sure the real number still lands
+  setTimeout(() => el.textContent = to.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + suffix, dur + 80);
+}
+function placeThumb(seg) {
+  const b = seg.querySelector("button.active"), th = seg.querySelector(".thumb");
+  if (!b || !b.offsetWidth) return;
+  th.style.width = b.offsetWidth + "px";
+  th.style.transform = `translateX(${b.offsetLeft - 3}px)`;
+}
+
+// ================= job lock + pacing =================
+let job = null, sniping = false;
+function beginJob(name) {
+  if (job) { toast(job + " is already running", true); return false; }
+  job = name;
+  $("status").classList.add("on");
+  $("statusText").textContent = name;
+  ["bulkBtn", "recheckBtn"].forEach(id => $(id).disabled = true);
+  return true;
+}
+function endJob() {
+  job = null;
+  $("status").classList.remove("slow");
+  $("status").classList.toggle("on", sniping);
+  $("statusText").textContent = sniping ? "Sniper watching" : "Idle";
+  ["bulkBtn", "recheckBtn"].forEach(id => $(id).disabled = false);
+}
+// auto slow-down: when a site makes us wait, space checks out more; ease back when it's happy
+let slowFactor = 1;
+async function checkName(name, platform = settings.platform) {
+  const r = await api("/api/check?" + new URLSearchParams({ name, platform }));
+  slowFactor = r.slow ? Math.min(5, slowFactor * 1.6) : Math.max(1, slowFactor * 0.92);
+  $("status").classList.toggle("slow", slowFactor > 1.2);
+  if (job) $("statusText").textContent = slowFactor > 1.2 ? "Slowed down" : job;
+  return r;
+}
+const pause = () => sleep(settings.delay * slowFactor * 1000);
+const needsKey = () => settings.platform === "fortnite" && !settings.fnKey;
+
+function sendDiscord(name, kind = "found", platform = settings.platform) {
+  if (!settings.discordOn || !settings.webhook) return;
+  postJSON("/api/discord", { url: settings.webhook, name, tier: rarity(name).label, kind, platform })
+    .then(r => { if (!r.ok) toast("Discord: " + r.error, true); }).catch(() => {});
+}
+
+// ================= stores (saved names, sniper list) =================
+function makeStore(path, countEl, onChange) {
+  const store = { items: [], timer: null };
+  store.persist = () => {
+    clearTimeout(store.timer);
+    store.timer = setTimeout(() => postJSON(path, store.items).catch(() => toast("Couldn't save the list", true)), 300);
+    $(countEl).textContent = store.items.length;
+    onChange();
+  };
+  store.load = () => api(path).then(list => { store.items = Array.isArray(list) ? list : []; $(countEl).textContent = store.items.length; onChange(); });
+  store.bump = () => { const b = $(countEl); b.classList.add("bump"); setTimeout(() => b.classList.remove("bump"), 450); };
+  return store;
+}
+const saved = makeStore("/api/saved", "savedCount", () => { if (view === "saved") renderSaved(); });
+const watch = makeStore("/api/watch", "watchCount", () => renderWatch());
+
+function addSaved(name, platform = settings.platform) {
+  const now = new Date().toISOString();
+  const hit = saved.items.find(s => s.name.toLowerCase() === name.toLowerCase() && (s.platform || "roblox") === platform);
+  if (hit) { hit.status = "free"; hit.checked = now; }
+  else { saved.items.unshift({ name, platform, found: now, checked: now, status: "free" }); saved.bump(); }
+  saved.persist();
+}
+
+// ================= navigation =================
+const PAGES = {
+  gen: ["Generate", "Make names and find the free ones"],
+  check: ["Check", "Look up one name or a whole list"],
+  saved: ["Saved", "Every free name you've found"],
+  sniper: ["Name Sniper", "Watch taken names and pounce when they free up"],
+  shop: ["Item Shop", "Today's Fortnite Item Shop"],
+  stats: ["Player Stats", "Battle Royale stats for any player"],
+  news: ["News & Season", "What's happening in Fortnite right now"],
+  settings: ["Settings", "Keys, alerts and preferences"],
+};
+let view = "gen";
+function go(v) {
+  view = v;
+  document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.view === v));
+  document.querySelectorAll(".view").forEach(s => s.classList.toggle("active", s.id === "view-" + v));
+  $("pageTitle").textContent = PAGES[v][0];
+  $("pageSub").textContent = PAGES[v][1];
+  const head = $("pagehead");
+  head.classList.remove("swap"); void head.offsetWidth; head.classList.add("swap");
+  $("pageActions").innerHTML = "";
+  $("content").scrollTop = 0;
+  if (v === "gen") placeThumb($("seg"));
+  if (v === "saved") renderSaved();
+  if (v === "shop") loadShop();
+  if (v === "news") loadNews();
+  if (v === "stats" && !$("statsBody").innerHTML) statsEmpty();
+}
+document.querySelectorAll(".nav button").forEach(b => b.onclick = () => go(b.dataset.view));
+
+// ================= platform + settings wiring =================
+function setPlatform(p, quiet) {
+  if (job) return toast("Stop the current search first", true);
+  settings.platform = p; saveSettings();
+  document.documentElement.dataset.platform = p;
+  document.querySelectorAll(".plat").forEach(b => b.classList.toggle("active", b.dataset.p === p));
+  $("brandSub").textContent = plat(p).label + " mode";
+  ["length", "maxlen"].forEach(id => { $(id).max = plat(p).max; if (+$(id).value > plat(p).max) $(id).value = plat(p).max; });
+  if (p === "fortnite" && !settings.fnKey && !quiet) toast("Add your free Fortnite API key in Settings", true);
+}
+document.querySelectorAll(".plat").forEach(b => b.onclick = () => setPlatform(b.dataset.p));
+
+const applyTheme = () => document.documentElement.dataset.theme = settings.light ? "light" : "dark";
+const delayText = () => $("delayLabel").textContent = `${(+settings.delay).toFixed(1)}s · lower is faster, but sites may slow you down`;
+$("delay").oninput = e => { settings.delay = +e.target.value; delayText(); saveSettings(); };
+for (const id of ["light", "sound", "autosave", "notify", "discordOn"]) {
+  $(id).onchange = e => {
+    settings[id] = e.target.checked; saveSettings();
+    if (id === "light") applyTheme();
+    if (id === "notify" && settings.notify && "Notification" in window) Notification.requestPermission();
+  };
+}
+$("webhook").onchange = e => { settings.webhook = e.target.value.trim(); saveSettings(settings.webhook ? null : "webhook"); };
+function fillSettingsUI() {
+  $("delay").value = settings.delay; delayText();
+  for (const id of ["light", "sound", "autosave", "notify", "discordOn"]) $(id).checked = settings[id];
+  $("webhook").value = settings.webhook;
+  $("fnKey").value = settings.fnKey;
+  applyTheme();
+}
+$("fnKey").onchange = e => { settings.fnKey = e.target.value.trim(); saveSettings(settings.fnKey ? null : "fnKey"); showProvider(); newsData = null; };
+async function showProvider() {
+  const line = $("providerLine");
+  if (!settings.fnKey) { line.innerHTML = `${ICON.key} No key yet`; return; }
+  line.innerHTML = `${ICON.key} Checking key…`;
+  const r = await api("/api/fn/provider").catch(() => ({}));
+  line.innerHTML = r.provider ? `${ICON.key}<span class="tag free">WORKS</span> key from ${esc(r.provider)}`
+    : `${ICON.key}<span class="tag taken">REJECTED</span> neither site accepted this key`;
+}
+$("testHook").onclick = async () => {
+  settings.webhook = $("webhook").value.trim(); saveSettings(settings.webhook ? null : "webhook");
+  if (!settings.webhook) return toast("Paste a webhook URL first", true);
+  const r = await postJSON("/api/discord", { url: settings.webhook, kind: "test" }).catch(() => ({ ok: false, error: "the app stopped. Reopen VLK Username Logger" }));
+  toast(r.ok ? "Sent a test message to Discord" : "Discord: " + r.error, !r.ok);
+};
+
+// ================= generate =================
+let mode = "random", wordPattern = "WW";
+document.querySelectorAll("#seg button").forEach(b => b.onclick = () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll("#seg button").forEach(x => x.classList.toggle("active", x === b));
+  ["random", "words", "pattern"].forEach(m => $("pane-" + m).classList.toggle("hidden", m !== mode));
+  placeThumb($("seg"));
+});
+document.fonts.ready.then(() => placeThumb($("seg")));
+window.addEventListener("resize", () => document.querySelectorAll(".seg").forEach(placeThumb));
+document.querySelectorAll(".preset").forEach(p => p.onclick = () => {
+  wordPattern = p.dataset.p;
+  document.querySelectorAll(".preset").forEach(x => x.classList.toggle("active", x === p));
+});
+document.querySelectorAll(".stepper").forEach(s => {
+  const input = s.querySelector("input");
+  const clamp = () => input.value = Math.min(+input.max, Math.max(+input.min, Math.round(+input.value || +input.min)));
+  s.querySelectorAll("button").forEach(b => b.onclick = () => { input.value = +input.value + +b.dataset.step; clamp(); });
+  input.onchange = clamp;
+});
+
+const lifetime = { checked: 0, free: 0, best: null };
+function bumpStats() {
+  $("sChecked").textContent = lifetime.checked.toLocaleString();
+  $("sFree").textContent = lifetime.free;
+  const rate = lifetime.checked ? lifetime.free / lifetime.checked * 100 : 0;
+  $("sRate").textContent = rate.toFixed(rate && rate < 10 ? 1 : 0) + "%";
+  $("sBest").textContent = lifetime.best || "—";
+}
+function noteFind(name) {
+  lifetime.free++;
+  if (!lifetime.best || rarity(name).score > rarity(lifetime.best).score) lifetime.best = name;
+}
+function setStart(running) {
+  $("startBtn").innerHTML = running ? ICON.stop + " Stop" : ICON.play + " Start search";
+  $("startBtn").classList.toggle("running", running);
+  if (!running) $("ticker").textContent = "";
+}
+
+function addTile(name) {
+  const box = $("tiles");
+  box.querySelector(".empty")?.remove();
+  const t = document.createElement("div");
+  t.className = "tile rt-" + rarity(name).tier;
+  t.title = "Click to copy";
+  t.innerHTML = `<div class="art" style="${grad(name)}">${initial(name)}${platTag(settings.platform)}${rarityTag(name)}</div>
+    <div class="label"><b>${esc(name)}</b><span>FREE</span></div>`;
+  t.onclick = () => copy(name).then(() => {
+    t.classList.add("copied"); t.querySelector(".label span").textContent = "COPIED";
+    setTimeout(() => { t.classList.remove("copied"); t.querySelector(".label span").textContent = "FREE"; }, 900);
+  });
+  box.prepend(t);
+}
+
+let stopReq = false;
+$("startBtn").onclick = async () => {
+  if (job === "Searching") { stopReq = true; $("startBtn").textContent = "Stopping…"; return; }
+  if (needsKey()) return toast("Add your free Fortnite API key in Settings first", true);
+  if (!beginJob("Searching")) return;
+  stopReq = false;
+  setStart(true);
+  const count = +$("count").value, maxTries = +$("maxTries").value;
+  const p = { mode, platform: settings.platform, prefix: $("prefix").value.trim(), suffix: $("suffix").value.trim() };
+  if (mode === "random") Object.assign(p, { length: $("length").value, chars: $("chars").value, underscore: $("underscore").checked ? "1" : "0" });
+  if (mode === "words") Object.assign(p, { pattern: wordPattern, caps: $("caps").checked ? "1" : "0", maxlen: $("maxlen").value });
+  if (mode === "pattern") p.pattern = $("pattern").value;
+  const params = new URLSearchParams(p);
+  const minScore = { any: -1, rare: 28, epic: 42, og: 60 }[$("minRarity").value];
+  const workers = +$("speed").value;
+  const tried = new Set();
+  let found = 0, dupes = 0, checks = 0, skipped = 0;
+  const update = () => {
+    $("bar").style.width = Math.min(1, Math.max(found / count, checks / maxTries)) * 100 + "%";
+    $("runStats").textContent = `${found} / ${count} found · ${checks} checked` + (skipped ? ` · ${skipped} skipped` : "");
+  };
+  // dupes/skipped limits stop a pattern that has run dry or can never reach the chosen rarity
+  const more = () => found < count && checks < maxTries && !stopReq && dupes <= 500 && skipped < 20000;
+  async function worker() {
+    while (more()) {
+      const g = await api("/api/gen?" + params);
+      const key = g.name.toLowerCase();
+      if (tried.has(key)) { dupes++; continue; }
+      dupes = 0;
+      tried.add(key);
+      if (!g.valid) continue;
+      if (rarity(g.name).score < minScore) { if (++skipped % 50 === 0) update(); continue; }
+      checks++;
+      $("ticker").textContent = g.name;
+      const r = await checkName(g.name);
+      if (r.code == null) toast(r.message || "Check failed", true);
+      else {
+        lifetime.checked++;
+        if (r.code === 0 && found < count) {
+          found++; noteFind(g.name);
+          addTile(g.name); ding(); sendDiscord(g.name);
+          if (settings.autosave) addSaved(g.name);
+        }
+        bumpStats();
+      }
+      update();
+      await pause();
+    }
+  }
+  $("bar").style.width = "0";
+  update();
+  try {
+    await Promise.all(Array.from({ length: workers }, (_, i) => sleep(i * 200).then(worker)));
+  } catch (e) {
+    toast("Lost connection to the app. Reopen VLK Username Logger", true);
+  }
+  if (dupes > 500) toast("Ran out of new names to try", true);
+  else if (skipped >= 20000) toast("Nothing in this mode reaches that rarity. Try shorter names.", true);
+  $("runStats").textContent = `Done · ${found} free · ${checks} checked` + (skipped ? ` · ${skipped} skipped` : "");
+  if (found >= count) $("bar").style.width = "100%";
+  if (!found && !stopReq) toast("No luck this time. Try Words mode or longer names.");
+  setStart(false);
+  endJob();
+};
+
+// ================= check one =================
+async function checkOne() {
+  const name = $("single").value.trim();
+  if (!name) return;
+  if (needsKey()) return toast("Add your free Fortnite API key in Settings first", true);
+  const platform = settings.platform;
+  const out = $("singleResult");
+  out.innerHTML = `<div class="verdict"><div class="avatar">…</div><div class="who"><b>${esc(name)}</b><div class="line">${platTag(platform)}<span class="tag wait">CHECKING</span></div></div></div>`;
+  let r;
+  try { r = await checkName(name, platform); } catch (e) { r = { code: null, message: "Lost connection to the app" }; }
+  if (r.code === 0) {
+    lifetime.checked++; noteFind(name); bumpStats(); ding();
+    out.innerHTML = `<div class="verdict"><div class="avatar" style="${grad(name)}">${initial(name)}</div>
+      <div class="who"><b>${esc(name)}</b><div class="line">${platTag(platform)}<span class="tag free">AVAILABLE</span>${rarityTag(name)}</div></div>
+      <button class="btn small" id="saveOne">${ICON.plus} Save</button>
+      <button class="icon-btn" id="copyOne" title="Copy">${ICON.copy}</button></div>`;
+    $("saveOne").onclick = () => { addSaved(name, platform); toast("Saved " + name); };
+    $("copyOne").onclick = () => copy(name);
+  } else if (r.code === 1 && platform !== "roblox") {
+    lifetime.checked++; bumpStats();
+    const P = plat(platform);
+    out.innerHTML = `<div class="verdict"><div class="avatar" style="${grad(name)}">${initial(name)}</div>
+      <div class="who"><b>${esc(name)}</b><div class="line">${platTag(platform)}<span class="tag taken">TAKEN</span>${esc(P.taken || "an Epic account uses this name")}</div></div>
+      ${P.profile ? `<a class="btn small" style="text-decoration:none" target="_blank" href="${esc(P.profile(name))}">Profile</a>` : ""}
+      <button class="btn small" id="watchOne">${ICON.plus} Snipe</button></div>`;
+    $("watchOne").onclick = () => addWatch([name], platform);
+  } else if (r.code === 1) {
+    lifetime.checked++; bumpStats();
+    out.innerHTML = `<div class="verdict"><div class="avatar" id="ownerAv">?</div>
+      <div class="who"><b>${esc(name)}</b><div class="line">${platTag(platform)}<span class="tag taken">TAKEN</span><span id="ownerLine">looking up owner…</span></div><div class="hist" id="ownerHist"></div></div>
+      <a class="btn small" id="ownerLink" style="display:none;text-decoration:none" target="_blank">Profile</a>
+      <button class="btn small" id="watchOne">${ICON.plus} Snipe</button></div>`;
+    $("watchOne").onclick = () => addWatch([name], platform);
+    const o = await api("/api/owner?name=" + encodeURIComponent(name)).catch(() => null);
+    if (!$("ownerLine")) return;
+    if (o) {
+      if (o.avatar) $("ownerAv").innerHTML = `<img src="${esc(o.avatar)}" alt="">`;
+      $("ownerLine").textContent = `${o.displayName} · @${o.name}`;
+      $("ownerLink").href = `https://www.roblox.com/users/${encodeURIComponent(o.id)}/profile`;
+      $("ownerLink").style.display = "";
+      const hist = $("ownerHist");
+      if (o.history?.length) {
+        hist.innerHTML = "Past names:" + o.history.map((h, i) => `<button style="animation-delay:${i * 30}ms" title="Check this name">${esc(h)}</button>`).join("");
+        hist.querySelectorAll("button").forEach(b => b.onclick = () => { $("single").value = b.textContent; checkOne(); });
+      } else hist.textContent = o.history ? "No past usernames" : "Past names couldn't load right now";
+    } else $("ownerLine").textContent = "held by a banned or deleted account";
+  } else {
+    out.innerHTML = `<div class="verdict"><div class="avatar">!</div><div class="who"><b>${esc(name)}</b>
+      <div class="line">${platTag(platform)}<span class="tag ${r.code === -1 ? "bad" : "taken"}">${r.code === -1 ? "INVALID" : r.code == null ? "ERROR" : "NOT ALLOWED"}</span>${esc(r.message || "")}</div></div></div>`;
+  }
+  // console accounts with the same name (Fortnite only)
+  if (platform === "fortnite" && r.code != null && r.code !== -1) {
+    out.insertAdjacentHTML("beforeend", `<div class="consoles" id="consoles">${["PlayStation", "Xbox", "Switch"].map(c => `<div class="console"><b>${c}</b><span class="unk">checking…</span></div>`).join("")}</div>`);
+    const c = await api("/api/fn/console?name=" + encodeURIComponent(name)).catch(() => ({}));
+    const box = $("consoles");
+    if (!box) return;
+    box.innerHTML = [["PlayStation", c.psn], ["Xbox", c.xbl], ["Switch", c.nintendo]].map(([label, v], i) =>
+      `<div class="console" style="animation-delay:${i * 60}ms"><b>${label}</b><span class="${v === true ? "yes" : v === false ? "no" : "unk"}">${v === true ? "a player uses it" : v === false ? "nobody uses it" : "unknown"}</span></div>`).join("");
+  }
+}
+$("checkBtn").onclick = checkOne;
+$("single").onkeydown = e => { if (e.key === "Enter") checkOne(); };
+
+// ================= bulk =================
+$("importBtn").onclick = () => $("importFile").click();
+$("importFile").onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  // a CSV export works too: take the first column, skip the header row
+  const names = (await file.text()).split(/\r?\n/).map(l => l.split(",")[0].replace(/"/g, "").trim()).filter(n => n && n !== "name");
+  $("bulk").value = ($("bulk").value.trim() ? $("bulk").value.trim() + "\n" : "") + names.join("\n");
+  e.target.value = "";
+  toast(`Imported ${names.length} names`);
+};
+$("bulkBtn").onclick = async () => {
+  const names = [...new Set($("bulk").value.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean))].slice(0, 500);
+  if (!names.length) return toast("Paste some names first", true);
+  if (needsKey()) return toast("Add your free Fortnite API key in Settings first", true);
+  if (!beginJob("Bulk checking")) return;
+  const platform = settings.platform, list = $("bulkList");
+  list.innerHTML = "";
+  let free = 0, done = 0;
+  for (const name of names) {
+    const row = document.createElement("div");
+    row.className = "item";
+    row.innerHTML = `<div class="mini" style="${grad(name)}">${initial(name)}</div>
+      <div class="nm"><b>${esc(name)}</b><span>checking…</span></div><div class="tags">${platTag(platform)}<span class="tag wait">…</span></div>`;
+    list.appendChild(row);
+    list.scrollTop = list.scrollHeight;
+    const r = await checkName(name, platform).catch(() => ({ code: null, message: "connection lost" }));
+    const tag = row.querySelector(".tags .tag:last-child"), sub = row.querySelector(".nm span");
+    if (r.code === 0) {
+      free++; noteFind(name); ding();
+      tag.className = "tag free"; tag.textContent = "FREE"; sub.textContent = "available";
+      tag.insertAdjacentHTML("beforebegin", rarityTag(name));
+      if (settings.autosave) addSaved(name, platform);
+      sendDiscord(name, "found", platform);
+      row.insertAdjacentHTML("beforeend", `<button class="icon-btn" title="Copy">${ICON.copy}</button>`);
+      row.lastElementChild.onclick = () => copy(name);
+    } else {
+      tag.className = "tag " + (r.code === -1 ? "bad" : "taken");
+      tag.textContent = r.code === -1 ? "INVALID" : r.code === 1 ? "TAKEN" : "ERROR";
+      sub.textContent = r.message || "";
+    }
+    if (r.code != null && r.code !== -1) lifetime.checked++;
+    bumpStats();
+    $("bulkStats").textContent = `${++done} / ${names.length} · ${free} free`;
+    if (r.code !== -1) await pause();
+  }
+  endJob();
+  toast(`Bulk check done · ${free} free`);
+};
+
+// ================= saved =================
+const fmtDate = iso => iso ? new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "—";
+const statusTag = st => `<span class="tag ${st === "free" ? "free" : st === "taken" ? "taken" : "wait"}">${esc(String(st || "unknown").toUpperCase())}</span>`;
+function renderSaved() {
+  const f = $("filter").value.trim().toLowerCase(), pf = $("platFilter").value;
+  const sorters = {
+    new: (a, b) => (b.found || "").localeCompare(a.found || ""),
+    rarity: (a, b) => rarity(b.name).score - rarity(a.name).score,
+    length: (a, b) => a.name.length - b.name.length || a.name.localeCompare(b.name),
+    az: (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
+  };
+  const rows = saved.items.filter(s => s.name.toLowerCase().includes(f) && (pf === "all" || (s.platform || "roblox") === pf)).sort(sorters[$("sort").value]);
+  $("savedEmpty").style.display = saved.items.length ? "none" : "block";
+  $("savedList").innerHTML = rows.map((s, i) => `
+    <div class="item" style="animation-delay:${Math.min(i, 16) * 22}ms" data-i="${saved.items.indexOf(s)}">
+      <div class="mini" style="${grad(s.name)}">${initial(s.name)}</div>
+      <div class="nm"><b>${esc(s.name)}</b><span>found ${fmtDate(s.found)} · checked ${fmtDate(s.checked)}</span></div>
+      <div class="tags">${platTag(s.platform)}${rarityTag(s.name)}${statusTag(s.status)}</div>
+      <button class="icon-btn" data-act="copy" title="Copy">${ICON.copy}</button>
+      <button class="icon-btn del" data-act="del" title="Remove">${ICON.del}</button>
+    </div>`).join("");
+}
+$("filter").oninput = renderSaved;
+$("platFilter").onchange = renderSaved;
+$("sort").onchange = renderSaved;
+$("savedList").onclick = e => {
+  const btn = e.target.closest("[data-act]");
+  if (!btn) return;
+  const entry = saved.items[+btn.closest(".item").dataset.i];
+  if (!entry) return;
+  if (btn.dataset.act === "copy") copy(entry.name);
+  else { saved.items = saved.items.filter(s => s !== entry); saved.persist(); }
+};
+$("exportBtn").onclick = () => {
+  const free = saved.items.filter(s => s.status === "free").map(s => s.name);
+  if (!free.length) return toast("No free names to export", true);
+  download("vlk-free-names.txt", free.join("\n") + "\n", "text/plain");
+  toast(`Exported ${free.length} names to Downloads`);
+};
+$("csvBtn").onclick = () => {
+  if (!saved.items.length) return toast("Nothing saved yet", true);
+  const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const lines = [["name", "platform", "rarity", "score", "status", "found", "last_checked"].join(",")]
+    .concat(saved.items.map(s => { const r = rarity(s.name); return [s.name, s.platform || "roblox", r.label, r.score, s.status, s.found, s.checked].map(q).join(","); }));
+  download("vlk-saved-names.csv", lines.join("\r\n") + "\r\n", "text/csv");
+  toast(`Exported ${saved.items.length} names to Downloads`);
+};
+$("clearSavedBtn").onclick = () => {
+  if (!saved.items.length || !confirm(`Remove all ${saved.items.length} saved names? This can't be undone.`)) return;
+  saved.items = []; saved.persist();
+};
+$("recheckBtn").onclick = async () => {
+  if (!saved.items.length || !beginJob("Rechecking")) return;
+  let taken = 0;
+  for (const s of saved.items) {
+    if ((s.platform || "roblox") === "fortnite" && !settings.fnKey) continue;
+    s.status = "checking"; renderSaved();
+    const r = await checkName(s.name, s.platform || "roblox").catch(() => ({ code: null }));
+    s.status = r.code === 0 ? "free" : r.code === 1 ? "taken" : "unknown";
+    if (s.status === "taken") taken++;
+    s.checked = new Date().toISOString();
+    renderSaved();
+    await pause();
+  }
+  saved.persist();
+  endJob();
+  toast(taken ? `${taken} saved name${taken > 1 ? "s were" : " was"} taken` : "All saved names are still free");
+};
+
+// ================= sniper =================
+let snipeTimer = null, nextRound = 0, rounding = false;
+function addWatch(names, platform = settings.platform) {
+  let added = 0;
+  for (const name of names) {
+    if (!name || watch.items.some(w => w.name.toLowerCase() === name.toLowerCase() && w.platform === platform)) continue;
+    watch.items.unshift({ name, platform, added: new Date().toISOString(), checked: null, status: "waiting" });
+    added++;
+  }
+  if (added) { watch.bump(); watch.persist(); toast(`Watching ${added} name${added > 1 ? "s" : ""}`); }
+  else toast("Already on the watch list", true);
+}
+$("watchAdd").onclick = () => {
+  const names = $("watchName").value.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
+  if (!names.length) return;
+  addWatch(names);
+  $("watchName").value = "";
+};
+$("watchName").onkeydown = e => { if (e.key === "Enter") $("watchAdd").click(); };
+function renderWatch() {
+  $("watchEmpty").style.display = watch.items.length ? "none" : "block";
+  $("watchSub").textContent = watch.items.length ? `${watch.items.filter(w => w.status === "free").length} free · ${watch.items.length} watched` : "";
+  $("watchList").innerHTML = watch.items.map((w, i) => `
+    <div class="item ${w.status === "free" ? "alert" : ""}" style="animation-delay:${Math.min(i, 16) * 22}ms" data-i="${i}">
+      <div class="mini" style="${grad(w.name)}">${initial(w.name)}</div>
+      <div class="nm"><b>${esc(w.name)}</b><span>${w.checked ? "checked " + new Date(w.checked).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "not checked yet"}</span></div>
+      <div class="tags">${platTag(w.platform)}${statusTag(w.status)}</div>
+      ${w.status === "free" ? `<button class="icon-btn" data-act="copy" title="Copy">${ICON.copy}</button>` : ""}
+      <button class="icon-btn del" data-act="del" title="Stop watching">${ICON.del}</button>
+    </div>`).join("");
+}
+$("watchList").onclick = e => {
+  const btn = e.target.closest("[data-act]");
+  if (!btn) return;
+  const w = watch.items[+btn.closest(".item").dataset.i];
+  if (!w) return;
+  if (btn.dataset.act === "copy") copy(w.name);
+  else { watch.items = watch.items.filter(x => x !== w); watch.persist(); }
+};
+function setSnipeBtn() {
+  $("snipeBtn").innerHTML = sniping ? ICON.stop + " Stop sniper" : ICON.play + " Start sniper";
+  $("snipeBtn").classList.toggle("running", sniping);
+  $("snipeStatus").textContent = sniping ? "Watching…" : "Not running";
+  if (!job) { $("status").classList.toggle("on", sniping); $("statusText").textContent = sniping ? "Sniper watching" : "Idle"; }
+}
+function sniped(w) {
+  alarm();
+  $("modalName").textContent = w.name;
+  $("modalSub").textContent = `This ${plat(w.platform).label} name just became free. Grab it now.`;
+  $("modal").classList.add("show");
+  $("modalCopy").onclick = () => copy(w.name);
+  if (settings.notify && "Notification" in window && Notification.permission === "granted")
+    new Notification("VLK Name Sniper", { body: `${w.name} (${plat(w.platform).label}) is free!` });
+  sendDiscord(w.name, "sniped", w.platform);
+  addSaved(w.name, w.platform);
+}
+$("modalClose").onclick = () => $("modal").classList.remove("show");
+async function snipeRound() {
+  rounding = true;
+  for (const w of watch.items.filter(x => x.status !== "free")) {
+    if (!sniping) break;
+    if (w.platform === "fortnite" && !settings.fnKey) { w.status = "no key"; continue; }
+    $("snipeStatus").textContent = "Checking " + w.name;
+    const r = await checkName(w.name, w.platform).catch(() => ({ code: null }));
+    w.checked = new Date().toISOString();
+    if (r.code === 0) { w.status = "free"; sniped(w); }
+    else w.status = r.code === 1 ? "taken" : "error";
+    renderWatch();
+    await pause();
+  }
+  watch.persist();
+  rounding = false;
+  if (sniping) {
+    $("snipeStatus").textContent = "Watching…";
+    const wait = +$("snipeEvery").value * 60000;
+    nextRound = Date.now() + wait;
+    snipeTimer = setTimeout(snipeRound, wait);
+  }
+}
+$("snipeBtn").onclick = () => {
+  if (sniping) { sniping = false; clearTimeout(snipeTimer); nextRound = 0; setSnipeBtn(); return; }
+  if (!watch.items.length) return toast("Add a name to watch first", true);
+  if (settings.notify && "Notification" in window && Notification.permission === "default") Notification.requestPermission();
+  sniping = true; setSnipeBtn();
+  if (!rounding) snipeRound();
+};
+setInterval(() => {
+  const left = nextRound - Date.now();
+  $("snipeNext").textContent = sniping && left > 0 ? `next check in ${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, "0")}` : "";
+}, 1000);
+
+// ================= item shop =================
+let shopData = null, shopType = "All";
+const TYPE_GROUPS = ["All", "Outfit", "Bundle", "Emote", "Pickaxe", "Back Bling", "Glider", "Wrap", "Jam Track", "Car", "Other"];
+function resetCountdown() {
+  const now = new Date(), next = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+  const s = Math.floor((next - now) / 1000);
+  return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(n => String(n).padStart(2, "0")).join(":");
+}
+setInterval(() => { const c = $("shopReset"); if (c) c.textContent = "Resets in " + resetCountdown(); }, 1000);
+async function loadShop() {
+  $("pageActions").innerHTML = `<div class="countdown">${ICON.clock}<span id="shopReset">Resets in ${resetCountdown()}</span></div>`;
+  if (shopData) return renderShop();
+  $("shopBody").innerHTML = `<div class="shop-grid" style="margin-top:16px">${'<div class="skel" style="aspect-ratio:1"></div>'.repeat(18)}</div>`;
+  try {
+    const d = await api("/api/fn/shop");
+    if (d.error) throw new Error(d.error);
+    shopData = d;
+    $("shopTypes").innerHTML = TYPE_GROUPS.map(t => `<button class="chip ${t === shopType ? "active" : ""}" data-t="${t}">${t === "All" || t === "Other" ? t : t + "s"}</button>`).join("");
+    renderShop();
+  } catch (e) {
+    $("shopBody").innerHTML = `<div class="card empty" style="margin-top:16px">Couldn't load the Item Shop. ${esc(e.message)}</div>`;
+  }
+}
+$("shopTypes").onclick = e => {
+  const c = e.target.closest(".chip");
+  if (!c) return;
+  shopType = c.dataset.t;
+  document.querySelectorAll("#shopTypes .chip").forEach(x => x.classList.toggle("active", x === c));
+  renderShop();
+};
+$("shopSearch").oninput = renderShop;
+$("shopSort").onchange = renderShop;
+function offerCard(o, i) {
+  const cols = o.colors.length ? o.colors.map(c => "#" + String(c).slice(0, 6)) : ["#2c2f36", "#1b1d22"];
+  const bg = `background:radial-gradient(circle at 50% 35%, ${esc(cols[0])}, ${esc(cols[cols.length - 1])})`;
+  const rClass = ["legendary", "epic", "rare", "uncommon", "common"].includes(o.rarity) ? o.rarity : "other";
+  const wished = isWished(o.name);
+  return `<div class="offer ${wished ? "wished" : ""}" style="animation-delay:${Math.min(i, 24) * 18}ms" title="${esc(o.name)}">
+    <button class="heart ${wished ? "on" : ""}" data-wish="${esc(o.name)}" title="${wished ? "Remove from" : "Add to"} wishlist"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg></button>
+    <div class="pic" style="${bg}">${o.image ? `<img src="${esc(o.image)}" loading="lazy" alt="">` : ""}
+      <div class="price">${shopData.vbuckIcon ? `<img src="${esc(shopData.vbuckIcon)}" alt="">` : ""}${o.price.toLocaleString()}${o.regular > o.price ? `<s>${o.regular.toLocaleString()}</s>` : ""}</div>
+      <div class="info"><b>${esc(o.name)}</b><small>${esc(o.type)}${o.count > 1 ? ` · ${o.count} items` : ""}</small></div>
+      <div class="strip r-${rClass}"></div></div></div>`;
+}
+function renderShop() {
+  if (!shopData) return;
+  const q = $("shopSearch").value.trim().toLowerCase(), sort = $("shopSort").value;
+  const known = TYPE_GROUPS.slice(1, -1);
+  const items = shopData.entries.filter(o => (!q || o.name.toLowerCase().includes(q)) &&
+    (shopType === "All" || (shopType === "Other" ? !known.includes(o.type) : o.type === shopType)));
+  if (!items.length) { $("shopBody").innerHTML = `<div class="card empty" style="margin-top:16px">Nothing in today's shop matches that.</div>`; return; }
+  if (sort !== "shop") {
+    const by = { high: (a, b) => b.price - a.price, low: (a, b) => a.price - b.price, az: (a, b) => a.name.localeCompare(b.name) }[sort];
+    $("shopBody").innerHTML = `<div class="shop-grid" style="margin-top:16px">${items.sort(by).map(offerCard).join("")}</div>`;
+    return;
+  }
+  const sections = new Map();
+  for (const o of items.sort((a, b) => a.sectionRank - b.sectionRank)) {
+    if (!sections.has(o.section)) sections.set(o.section, []);
+    sections.get(o.section).push(o);
+  }
+  $("shopBody").innerHTML = [...sections].map(([name, list]) =>
+    `<div class="section-title">${esc(name)} <small>${list.length} item${list.length > 1 ? "s" : ""}</small></div>
+     <div class="shop-grid">${list.map(offerCard).join("")}</div>`).join("");
+}
+
+// ================= player stats =================
+function statsEmpty(msg) {
+  $("statsBody").innerHTML = `<div class="card empty">${ICON.search}${msg || "Search a Fortnite player to see their Battle Royale stats."}</div>`;
+}
+function renderRecent() {
+  $("recentStats").innerHTML = settings.recent.map(n => `<button class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join("");
+}
+$("recentStats").onclick = e => { const c = e.target.closest(".chip"); if (c) { $("statsName").value = c.dataset.n; loadStats(); } };
+let statsData = null, statsMode = "overall";
+async function loadStats() {
+  const name = $("statsName").value.trim();
+  if (!name) return;
+  if (!settings.fnKey) return statsEmpty("Player stats need your free Fortnite API key. Add it in Settings.");
+  $("statsBody").innerHTML = `<div class="skel" style="height:96px;margin-bottom:16px"></div><div class="statgrid">${'<div class="skel" style="height:84px"></div>'.repeat(8)}</div>`;
+  const d = await api("/api/fn/stats?" + new URLSearchParams({ name, type: $("statsType").value })).catch(() => ({ error: "Lost connection to the app" }));
+  if (d.error) return statsEmpty(esc(d.error));
+  statsData = d;
+  settings.recent = [d.name, ...settings.recent.filter(n => n.toLowerCase() !== String(d.name).toLowerCase())].slice(0, 6);
+  saveSettings(); renderRecent();
+  renderStats();
+}
+function renderStats() {
+  const d = statsData, m = d.modes[statsMode];
+  $("statsBody").innerHTML = `
+    <div class="card" style="margin-bottom:16px">
+      <div class="player">
+        <div class="avatar">${initial(d.name)}</div>
+        <div><h3>${esc(d.name)}</h3><div class="hint" style="margin:4px 0 0">${Math.round(d.modes.overall.minutes / 60).toLocaleString()} hours played · ${d.modes.overall.matches.toLocaleString()} matches</div></div>
+        ${d.level != null ? `<div class="lvl"><b>${esc(d.level)}</b><span>LEVEL</span></div>` : ""}
+      </div>
+    </div>
+    <div class="seg" id="statSeg" style="max-width:420px">
+      <div class="thumb"></div>${["overall", "solo", "duo", "squad"].map(x => `<button data-m="${x}" class="${x === statsMode ? "active" : ""}">${x[0].toUpperCase() + x.slice(1)}</button>`).join("")}
+    </div>
+    <div class="statgrid">
+      ${[["Wins", m.wins, 0, "", true], ["Win rate", m.winRate, 1, "%", true], ["Kills", m.kills], ["K/D", m.kd, 2],
+         ["Matches", m.matches], ["Top 10", m.top10], ["Top 25", m.top25], ["Hours", m.minutes / 60, 0]]
+        .map(([label, v, dec, suf, hl], i) => `<div class="bigstat ${hl ? "hl" : ""}" style="animation-delay:${i * 40}ms"><b data-v="${+v || 0}" data-d="${dec || 0}" data-s="${suf || ""}">0</b><span>${label}</span></div>`).join("")}
+    </div>`;
+  document.querySelectorAll(".bigstat b").forEach(b => countUp(b, +b.dataset.v, +b.dataset.d, b.dataset.s));
+  placeThumb($("statSeg"));
+  $("statSeg").querySelectorAll("button").forEach(b => b.onclick = () => { statsMode = b.dataset.m; renderStats(); });
+}
+$("statsBtn").onclick = loadStats;
+$("statsName").onkeydown = e => { if (e.key === "Enter") loadStats(); };
+
+// ================= news + season =================
+let newsData = null;
+async function loadNews() {
+  if (newsData) return renderNews();
+  $("seasonBox").innerHTML = "";
+  $("newsBody").innerHTML = '<div class="skel" style="height:280px"></div>'.repeat(4);
+  newsData = await api("/api/fn/news").catch(() => ({ news: [], season: null }));
+  renderNews();
+}
+function renderNews() {
+  const s = newsData.season;
+  if (s && s.start && s.end) {
+    const start = new Date(s.start), end = new Date(s.end), now = new Date();
+    const pct = Math.min(100, Math.max(0, (now - start) / (end - start) * 100));
+    const days = Math.max(0, Math.ceil((end - now) / 86400000));
+    $("seasonBox").innerHTML = `<div class="card season" style="margin-bottom:16px">
+      <div class="num">S${esc(s.number)}</div>
+      <div style="flex:1"><b style="font-size:14px">Season ${esc(s.number)}</b>
+        <div class="bar"><i id="seasonBar"></i></div>
+        <div class="hint" style="margin:0">${days} day${days === 1 ? "" : "s"} left · ends ${end.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</div></div></div>`;
+    requestAnimationFrame(() => requestAnimationFrame(() => { const b = $("seasonBar"); if (b) b.style.width = pct + "%"; }));
+  } else {
+    $("seasonBox").innerHTML = `<div class="hint" style="margin:0 0 14px">Season dates show here when your key is from api-fortnite.com.</div>`;
+  }
+  $("newsBody").innerHTML = newsData.news?.length ? newsData.news.map((n, i) => `
+    <div class="card news" style="animation-delay:${i * 60}ms">
+      <div class="pic-wrap">${n.image ? `<img src="${esc(n.image)}" loading="lazy" alt="">` : ""}</div>
+      <div class="txt"><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p></div>
+    </div>`).join("") : `<div class="card empty">No news right now.</div>`;
+}
+
+// ================= start =================
+setStart(false);
+setSnipeBtn();
+bumpStats();
+fillSettingsUI();
+api("/api/settings").then(s => {
+  if (s && typeof s === "object") Object.assign(settings, s);
+}).catch(() => {}).finally(() => {
+  settingsLoaded = true;
+  fillSettingsUI();
+  renderRecent();
+  showProvider();
+  setPlatform(settings.platform in PLATFORM ? settings.platform : "roblox", true);
+});
+saved.load();
+watch.load();
+api("/api/words").then(w => { WORDSET = new Set(w); if (view === "saved") renderSaved(); }).catch(() => {});
+
+// ================= polish layer =================
+// spotlight that follows the mouse on cards
+document.addEventListener("pointermove", e => {
+  const c = e.target.closest?.(".card");
+  if (!c) return;
+  const r = c.getBoundingClientRect();
+  c.style.setProperty("--mx", e.clientX - r.left + "px");
+  c.style.setProperty("--my", e.clientY - r.top + "px");
+}, { passive: true });
+
+// 3D tilt on found tiles
+document.addEventListener("pointermove", e => {
+  const t = e.target.closest?.(".tile");
+  if (!t) return;
+  const r = t.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+  t.style.transform = `perspective(600px) rotateY(${x * 14}deg) rotateX(${-y * 14}deg) translateY(-4px)`;
+}, { passive: true });
+document.addEventListener("pointerout", e => { const t = e.target.closest?.(".tile"); if (t && !t.contains(e.relatedTarget)) t.style.transform = ""; });
+
+// ripples
+document.addEventListener("pointerdown", e => {
+  const b = e.target.closest?.(".btn, .chip, .plat, .preset");
+  if (!b) return;
+  const r = b.getBoundingClientRect(), size = Math.max(r.width, r.height);
+  const s = document.createElement("span");
+  s.className = "ripple";
+  s.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX - r.left - size / 2}px;top:${e.clientY - r.top - size / 2}px`;
+  b.appendChild(s);
+  setTimeout(() => s.remove(), 650);
+});
+
+// sliding sidebar highlight
+function moveGlider() {
+  const a = document.querySelector(".nav button.active"), g = $("glider");
+  if (!a) return;
+  const side = document.querySelector(".side");
+  g.style.top = a.getBoundingClientRect().top - side.getBoundingClientRect().top + side.scrollTop + "px";
+  g.style.height = a.offsetHeight + "px";
+}
+const _go = go;
+go = v => { _go(v); moveGlider(); };
+document.querySelectorAll(".nav button").forEach(b => b.onclick = () => go(b.dataset.view));
+window.addEventListener("resize", moveGlider);
+document.fonts.ready.then(moveGlider);
+moveGlider();
+
+// confetti when a name is found
+const CONFETTI = ["#19dd86", "#ffb02e", "#ff4dc4", "#5578ff", "#b04dff", "#00e0ff"];
+function burst(el, n = 18) {
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement("i");
+    p.className = "confetti";
+    const ang = Math.random() * Math.PI * 2, dist = 40 + Math.random() * 70;
+    p.style.cssText = `background:${CONFETTI[i % CONFETTI.length]};--dx:${Math.cos(ang) * dist}px;--dy:${Math.sin(ang) * dist - 30}px;--rot:${Math.random() * 720 - 360}deg`;
+    el.appendChild(p);
+    setTimeout(() => p.remove(), 1000);
+  }
+}
+const _addTile = addTile;
+addTile = name => {
+  _addTile(name);
+  const t = $("tiles").firstElementChild;
+  burst(t, rarity(name).tier === "og" ? 34 : 18);
+  reelHit(name);
+};
+
+// the reel: rolls each name being checked, tracks speed, little bar chart of the last checks
+const reel = { times: [], found: 0, bars: [] };
+function reelShow(name, cls) {
+  const el = $("reelName");
+  el.textContent = name;
+  el.classList.remove("roll", "hit");
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+function pushBar(hit) {
+  reel.bars.push(hit);
+  if (reel.bars.length > 24) reel.bars.shift();
+  $("spark").innerHTML = reel.bars.map((h, i) => `<i class="${h ? "hit" : ""}" style="height:${h ? 100 : 25 + ((i * 37) % 45)}%"></i>`).join("");
+}
+function reelHit(name) {
+  reel.found++;
+  $("reelFound").textContent = reel.found;
+  reelShow(name, "hit");
+  pushBar(true);
+}
+new MutationObserver(() => {
+  const name = $("ticker").textContent;
+  if (!name) return;
+  const now = Date.now();
+  reel.times.push(now);
+  reel.times = reel.times.filter(t => now - t < 60000);
+  $("reelSpeed").textContent = reel.times.length;
+  reelShow(name, "roll");
+  pushBar(false);
+}).observe($("ticker"), { childList: true, characterData: true, subtree: true });
+const _setStart = setStart;
+setStart = running => {
+  _setStart(running);
+  $("reel").classList.toggle("on", running);
+  $("reelState").textContent = running ? "LIVE · CHECKING" : "READY";
+  if (running) { reel.found = 0; $("reelFound").textContent = "0"; }
+};
+const _setPlatform = setPlatform;
+setPlatform = (p, quiet) => { _setPlatform(p, quiet); $("reelPlat").textContent = plat(settings.platform).short; };
+document.querySelectorAll(".plat").forEach(b => b.onclick = () => setPlatform(b.dataset.p));
+$("reelPlat").textContent = plat(settings.platform).short;
+
+// stats tick + sidebar mini stats
+const _bumpStats = bumpStats;
+bumpStats = () => {
+  const before = $("sFree").textContent;
+  _bumpStats();
+  $("mChecked").textContent = lifetime.checked.toLocaleString();
+  $("mFree").textContent = lifetime.free;
+  if ($("sFree").textContent !== before) { const b = $("sFree"); b.classList.remove("tick"); void b.offsetWidth; b.classList.add("tick"); }
+};
+
+// command palette (Ctrl+K)
+const PAL_ICON = {
+  page: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+  act: '<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
+};
+function palItems() {
+  const pages = Object.entries(PAGES).map(([k, [t]]) => ({ label: "Go to " + t, kind: "page", run: () => go(k) }));
+  return pages.concat([
+    { label: job === "Searching" ? "Stop search" : "Start search", kind: "act", run: () => { go("gen"); $("startBtn").click(); } },
+    { label: "Switch to " + (settings.platform === "roblox" ? "Fortnite" : "Roblox"), kind: "act", run: () => setPlatform(settings.platform === "roblox" ? "fortnite" : "roblox") },
+    { label: sniping ? "Stop Name Sniper" : "Start Name Sniper", kind: "act", run: () => { go("sniper"); $("snipeBtn").click(); } },
+    { label: (settings.light ? "Dark" : "Light") + " mode", kind: "act", run: () => $("light").click() },
+    { label: "Check a name", kind: "act", run: () => { go("check"); setTimeout(() => $("single").focus(), 50); } },
+    { label: "Export saved names (.csv)", kind: "act", run: () => $("csvBtn").click() },
+  ]);
+}
+let palSel = 0, palShown = [];
+function palRender() {
+  const q = $("palInput").value.trim().toLowerCase();
+  palShown = palItems().filter(i => i.label.toLowerCase().includes(q));
+  palSel = Math.min(palSel, Math.max(0, palShown.length - 1));
+  $("palList").innerHTML = palShown.map((i, n) => `<li class="${n === palSel ? "sel" : ""}" data-n="${n}">${PAL_ICON[i.kind]}${esc(i.label)}<small>${i.kind === "page" ? "PAGE" : "ACTION"}</small></li>`).join("")
+    || `<li style="cursor:default">No matches</li>`;
+}
+function palOpen() { $("palBg").classList.add("show"); $("palInput").value = ""; palSel = 0; palRender(); setTimeout(() => $("palInput").focus(), 20); }
+function palClose() { $("palBg").classList.remove("show"); }
+function palRun(n) { const i = palShown[n]; palClose(); if (i) i.run(); }
+$("palBtn").onclick = palOpen;
+$("palBg").onclick = e => { if (e.target === $("palBg")) palClose(); };
+$("palInput").oninput = () => { palSel = 0; palRender(); };
+$("palList").onclick = e => { const li = e.target.closest("li[data-n]"); if (li) palRun(+li.dataset.n); };
+$("palList").onmousemove = e => { const li = e.target.closest("li[data-n]"); if (li && +li.dataset.n !== palSel) { palSel = +li.dataset.n; palRender(); } };
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("palBg").classList.contains("show") ? palClose() : palOpen(); return; }
+  if (!$("palBg").classList.contains("show")) { if (e.key === "Escape") $("modal").classList.remove("show"); return; }
+  if (e.key === "Escape") palClose();
+  else if (e.key === "ArrowDown") { e.preventDefault(); palSel = (palSel + 1) % Math.max(1, palShown.length); palRender(); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); palSel = (palSel - 1 + palShown.length) % Math.max(1, palShown.length); palRender(); }
+  else if (e.key === "Enter") palRun(palSel);
+});
+bumpStats();
+
+// ================= v2 features =================
+Object.assign(settings, Object.assign({ accent: "", bg: "dark", scale: 1, glow: true, calm: false, wishlist: [], wishSeen: {}, repo: "", rbxRecent: [] }, settings));
+PAGES.rbx = ["Profile Lookup", "Everything public about a Roblox player"];
+
+// ---- platform switch with 4 games: the highlight slides in 2D
+function movePlatThumb() {
+  const b = document.querySelector(".plat.active"), th = document.querySelector(".platforms .thumb");
+  if (!b || !b.offsetWidth) return;
+  th.style.width = b.offsetWidth + "px";
+  th.style.height = b.offsetHeight + "px";
+  th.style.transform = `translate(${b.offsetLeft}px, ${b.offsetTop}px)`;
+}
+const _setPlatform2 = setPlatform;
+setPlatform = (p, quiet) => { _setPlatform2(p, quiet); movePlatThumb(); };
+document.querySelectorAll(".plat").forEach(b => b.onclick = () => setPlatform(b.dataset.p));
+window.addEventListener("resize", movePlatThumb);
+document.fonts.ready.then(movePlatThumb);
+document.querySelectorAll(".nav button").forEach(b => b.onclick = () => go(b.dataset.view));
+
+// ---- appearance
+const SWATCHES = ["", "#335fff", "#8b5cf6", "#ec4899", "#ef4444", "#f97316", "#eab308", "#10b981", "#06b6d4"];
+function applyAppearance() {
+  const root = document.documentElement, a = settings.accent;
+  for (const [k, val] of Object.entries(a ? {
+    "--accent": a, "--accent-hi": `color-mix(in srgb, ${a} 70%, #fff)`,
+    "--accent-grad": `linear-gradient(135deg, ${a}, color-mix(in srgb, ${a} 55%, #fff))`,
+    "--glow-1": `color-mix(in srgb, ${a} 18%, transparent)`, "--glow-2": `color-mix(in srgb, ${a} 9%, transparent)`,
+  } : { "--accent": "", "--accent-hi": "", "--accent-grad": "", "--glow-1": "", "--glow-2": "" })) val ? root.style.setProperty(k, val) : root.style.removeProperty(k);
+  root.dataset.bg = settings.bg;
+  root.classList.toggle("no-glow", !settings.glow);
+  root.classList.toggle("calm", !!settings.calm);
+  document.querySelector(".app").style.zoom = settings.scale;
+  setTimeout(() => { moveGlider(); movePlatThumb(); document.querySelectorAll(".seg").forEach(placeThumb); }, 60);
+}
+function fillAppearance() {
+  $("swatches").innerHTML = SWATCHES.map(c => c ? `<button class="swatch ${settings.accent === c ? "active" : ""}" data-c="${c}" style="background:${c}" title="${c}"></button>`
+    : `<button class="swatch auto ${!settings.accent ? "active" : ""}" data-c="" title="Auto"></button>`).join("")
+    + `<label class="swatch custom ${settings.accent && !SWATCHES.includes(settings.accent) ? "active" : ""}" title="Pick any colour" style="${settings.accent && !SWATCHES.includes(settings.accent) ? "background:" + settings.accent : ""}">+<input type="color" id="accentPick" value="${settings.accent || "#335fff"}"></label>`;
+  document.querySelectorAll("#bgOpts button").forEach(b => b.classList.toggle("active", b.dataset.v === settings.bg));
+  document.querySelectorAll("#scaleOpts button").forEach(b => b.classList.toggle("active", +b.dataset.v === +settings.scale));
+  $("glowOn").checked = settings.glow; $("calmOn").checked = settings.calm;
+  $("repo").value = settings.repo;
+}
+$("swatches").onclick = e => { const b = e.target.closest(".swatch[data-c]"); if (!b) return; settings.accent = b.dataset.c; saveSettings(); fillAppearance(); applyAppearance(); };
+$("swatches").oninput = e => { if (e.target.id !== "accentPick") return; settings.accent = e.target.value; applyAppearance(); };
+$("swatches").onchange = e => { if (e.target.id === "accentPick") { saveSettings(); fillAppearance(); } };
+$("bgOpts").onclick = e => { const b = e.target.closest("button"); if (!b) return; settings.bg = b.dataset.v; saveSettings(); fillAppearance(); applyAppearance(); };
+$("scaleOpts").onclick = e => { const b = e.target.closest("button"); if (!b) return; settings.scale = +b.dataset.v; saveSettings(); fillAppearance(); applyAppearance(); };
+$("glowOn").onchange = e => { settings.glow = e.target.checked; saveSettings(); applyAppearance(); };
+$("calmOn").onchange = e => { settings.calm = e.target.checked; saveSettings(); applyAppearance(); };
+
+// ---- roblox profile lookup
+const fmtNum = n => n == null ? "—" : Number(n).toLocaleString();
+function rbxRecent() { $("rbxRecent").innerHTML = settings.rbxRecent.map(n => `<button class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join(""); }
+$("rbxRecent").onclick = e => { const c = e.target.closest(".chip"); if (c) { $("rbxName").value = c.dataset.n; loadProfile(); } };
+async function loadProfile() {
+  const name = $("rbxName").value.trim();
+  if (!name) return;
+  $("rbxBody").innerHTML = `<div class="prof"><div class="skel" style="height:300px"></div><div class="skel" style="height:300px"></div></div>`;
+  const p = await api("/api/rbx/profile?name=" + encodeURIComponent(name)).catch(() => ({ error: "Lost connection to the app" }));
+  if (p.error) { $("rbxBody").innerHTML = `<div class="card empty">${ICON.search}${esc(p.error)}</div>`; return; }
+  settings.rbxRecent = [p.name, ...settings.rbxRecent.filter(n => n.toLowerCase() !== p.name.toLowerCase())].slice(0, 6);
+  saveSettings(); rbxRecent();
+  const joined = p.created ? new Date(p.created) : null;
+  const years = joined ? Math.floor((Date.now() - joined) / 31557600000) : null;
+  const pres = { "Online": "p-online", "In a game": "p-game", "In Studio": "p-studio" }[p.presence] || "";
+  $("rbxBody").innerHTML = `
+    <div class="prof">
+      <div class="prof-av">${p.avatar ? `<img src="${esc(p.avatar)}" alt="">` : ""}<div class="presence ${pres}"><i></i>${esc(p.presence)}${p.lastLocation && p.presence !== "Offline" ? " · " + esc(p.lastLocation) : ""}</div></div>
+      <div class="card">
+        <h3>${esc(p.displayName)} ${p.verified ? `<span class="verified" title="Verified"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></span>` : ""} ${p.banned ? `<span class="tag taken">BANNED</span>` : ""}</h3>
+        <div class="handle">@${esc(p.name)} · ID ${esc(p.id)}${joined ? ` · joined ${joined.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}${years ? ` (${years} year${years > 1 ? "s" : ""} ago)` : ""}` : ""}</div>
+        <div class="statgrid" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">
+          ${[["Friends", p.friends], ["Followers", p.followers], ["Following", p.following], ["Groups", p.groups.length]].map(([l, v], i) =>
+            `<div class="bigstat ${i === 1 ? "hl" : ""}" style="animation-delay:${i * 50}ms"><b data-v="${v ?? 0}">${v == null ? "—" : "0"}</b><span>${l}</span></div>`).join("")}
+        </div>
+        ${p.description ? `<div class="bio">${esc(p.description)}</div>` : `<div class="hint">No bio.</div>`}
+        <div class="row">
+          <a class="btn accent" style="text-decoration:none" target="_blank" href="https://www.roblox.com/users/${encodeURIComponent(p.id)}/profile">Open on Roblox</a>
+          <button class="btn" id="rbxCopy">${ICON.copy} Copy username</button>
+          <button class="btn" id="rbxSnipe">${ICON.plus} Snipe name</button>
+        </div>
+        ${p.history?.length ? `<div class="hist">Past names:${p.history.map(h => `<button>${esc(h)}</button>`).join("")}</div>` : ""}
+      </div>
+    </div>
+    ${p.groups.length ? `<div class="section-title">Groups <small>${p.groups.length} shown, biggest first</small></div>
+      <div class="groups">${p.groups.map((g, i) => `<a class="group" style="animation-delay:${i * 30}ms" target="_blank" href="https://www.roblox.com/groups/${encodeURIComponent(g.id)}">
+        ${g.icon ? `<img src="${esc(g.icon)}" alt="">` : `<div class="gph"></div>`}<div style="min-width:0"><b>${esc(g.name)}</b><span>${esc(g.role)} · ${fmtNum(g.members)} members</span></div></a>`).join("")}</div>` : ""}
+    ${p.badges.length ? `<div class="section-title">Recent badges</div>
+      <div class="badges">${p.badges.map((b, i) => `<div class="badge" style="animation-delay:${i * 30}ms" title="${esc(b.name)}">${b.icon ? `<img src="${esc(b.icon)}" alt="">` : `<img alt="">`}<span>${esc(b.name)}</span></div>`).join("")}</div>` : ""}`;
+  document.querySelectorAll("#rbxBody .bigstat b[data-v]").forEach(b => { if (b.textContent !== "—") countUp(b, +b.dataset.v); });
+  $("rbxCopy").onclick = () => copy(p.name);
+  $("rbxSnipe").onclick = () => addWatch([p.name], "roblox");
+  document.querySelectorAll("#rbxBody .hist button").forEach(b => b.onclick = () => { $("rbxName").value = b.textContent; loadProfile(); });
+}
+$("rbxBtn").onclick = loadProfile;
+$("rbxName").onkeydown = e => { if (e.key === "Enter") loadProfile(); };
+
+// ---- fortnite shop wishlist
+const isWished = name => settings.wishlist.some(w => name.toLowerCase().includes(w.toLowerCase()));
+function renderWish() {
+  const live = shopData ? new Set(shopData.entries.map(o => o.name.toLowerCase())) : new Set();
+  $("wishChips").innerHTML = settings.wishlist.map(w => {
+    const inShop = [...live].some(n => n.includes(w.toLowerCase()));
+    return `<span class="wish-chip ${inShop ? "live" : ""}" title="${inShop ? "In the shop today!" : "Not in the shop today"}">${inShop ? "🔥 " : ""}${esc(w)}<button data-del="${esc(w)}">×</button></span>`;
+  }).join("");
+}
+function toggleWish(name) {
+  const has = settings.wishlist.find(w => w.toLowerCase() === name.toLowerCase());
+  settings.wishlist = has ? settings.wishlist.filter(w => w !== has) : [...settings.wishlist, name];
+  saveSettings(); renderWish(); renderShop();
+  toast(has ? `Removed ${name} from your wishlist` : `${name} added to your wishlist`);
+}
+$("wishAdd").onclick = () => { const n = $("wishInput").value.trim(); if (n) { toggleWish(n); $("wishInput").value = ""; } };
+$("wishInput").onkeydown = e => { if (e.key === "Enter") $("wishAdd").click(); };
+$("wishChips").onclick = e => { const b = e.target.closest("[data-del]"); if (b) toggleWish(b.dataset.del); };
+$("shopBody").addEventListener("click", e => { const h = e.target.closest(".heart"); if (h) toggleWish(h.dataset.wish); });
+const _renderShop = renderShop;
+renderShop = () => { _renderShop(); renderWish(); };
+async function checkWishlist() {
+  if (!settings.wishlist.length) return;
+  try {
+    if (!shopData) { const d = await api("/api/fn/shop"); if (d.error) return; shopData = d; }
+  } catch (e) { return; }
+  const day = (shopData.date || new Date().toISOString()).slice(0, 10);
+  const seen = settings.wishSeen[day] || [];
+  const hits = [...new Set(shopData.entries.filter(o => isWished(o.name)).map(o => o.name))].filter(n => !seen.includes(n));
+  if (!hits.length) return;
+  settings.wishSeen = { [day]: [...seen, ...hits] }; // only today's alerts are remembered
+  saveSettings();
+  tone([784, 988, 1175, 1568], .1, .14);
+  hits.forEach(n => {
+    toast(`🔥 ${n} is in the Item Shop today!`);
+    sendDiscord(n, "wish", "fortnite");
+  });
+  if (settings.notify && "Notification" in window && Notification.permission === "granted")
+    new Notification("VLK Shop Wishlist", { body: hits.join(", ") + (hits.length > 1 ? " are" : " is") + " in the Item Shop!" });
+  renderWish();
+}
+setInterval(() => { shopData = null; checkWishlist(); }, 30 * 60000);
+
+// ---- updates
+let pendingUpdate = null;
+async function checkUpdates(manual) {
+  api("/api/version").then(v => $("verNow").textContent = v.version).catch(() => {});
+  if (!settings.repo) { if (manual) toast("Add your GitHub repo first", true); return; }
+  $("updateStatus").textContent = "Checking…";
+  const r = await api("/api/update/check?repo=" + encodeURIComponent(settings.repo)).catch(() => ({ error: "app not reachable" }));
+  if (r.error) { $("updateStatus").textContent = "Couldn't check: " + r.error; if (manual) toast("Update check failed", true); return; }
+  if (!r.update) {
+    pendingUpdate = null;
+    $("updateStatus").textContent = `You're on the latest version (${r.latest})`;
+    $("updateBox").innerHTML = ""; $("updateBanner").classList.remove("show");
+    if (manual) toast("You're up to date");
+    return;
+  }
+  pendingUpdate = r;
+  $("updateStatus").textContent = `Version ${r.latest} is available`;
+  $("updateTitle").textContent = `Update ${r.latest} available`;
+  $("updateBanner").classList.add("show");
+  $("updateBox").innerHTML = `${r.notes ? `<div class="notes">${esc(r.notes)}</div>` : ""}<button class="btn accent" id="updateInstall" style="margin-top:10px">Install ${esc(r.latest)} and restart</button>`;
+  $("updateInstall").onclick = installUpdate;
+}
+async function installUpdate() {
+  if (!pendingUpdate || !confirm(`Install version ${pendingUpdate.latest} from ${settings.repo}? Your current files are backed up first.`)) return;
+  if (job || sniping) return toast("Stop searches and the sniper first", true);
+  $("updateInstall").disabled = true; $("updateInstall").textContent = "Downloading…";
+  const r = await postJSON("/api/update/install", { repo: settings.repo }).catch(() => ({ error: "app not reachable" }));
+  if (r.error) { toast(r.error, true); $("updateInstall").disabled = false; $("updateInstall").textContent = "Try again"; return; }
+  toast(`Updated to ${r.version}. Restarting…`);
+  await postJSON("/api/update/restart", {}).catch(() => {});
+  setTimeout(() => window.close(), 1800);
+}
+$("repo").onchange = e => { settings.repo = e.target.value.trim(); saveSettings(settings.repo ? null : "repo"); checkUpdates(true); };
+$("updateCheck").onclick = () => checkUpdates(true);
+$("updateBanner").onclick = () => go("settings");
+
+// run once settings have loaded from settings.json
+const _fill2 = fillSettingsUI;
+let v2Started = false;
+fillSettingsUI = () => {
+  _fill2();
+  fillAppearance(); applyAppearance(); rbxRecent(); renderWish(); movePlatThumb();
+  if (!v2Started && settingsLoaded) { v2Started = true; checkUpdates(false); setTimeout(checkWishlist, 1500); }
+};
+</script>
+</body>
+</html>

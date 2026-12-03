@@ -1,0 +1,139 @@
+"""Extra lookups for VLK Username Logger: GitHub and Steam name checks, Roblox profiles."""
+import json
+import re
+import urllib.parse
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from urllib.error import HTTPError
+
+UA = {"User-Agent": "Mozilla/5.0 VLKUsernameLogger/2.0"}
+
+
+def _open(url, data=None, timeout=12):
+    """-> (status, body bytes). Network errors raise OSError."""
+    headers = dict(UA)
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+        data = json.dumps(data).encode()
+    req = urllib.request.Request(url, data=data, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status, r.read()
+    except HTTPError as e:
+        return e.code, e.read()
+
+
+def _json(url, data=None):
+    status, body = _open(url, data)
+    if status != 200:
+        raise OSError(f"HTTP {status}")
+    return json.loads(body)
+
+
+# ---------------------------------------------------------------- GitHub / Steam names
+def github_valid(name):
+    """1-39 chars, letters/digits and single hyphens, not at either end."""
+    return bool(re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}", name))
+
+
+def steam_valid(name):
+    """Steam custom URL: 3-32 chars, letters, digits, underscore, hyphen."""
+    return bool(re.fullmatch(r"[A-Za-z0-9_-]{3,32}", name))
+
+
+def check_github(name):
+    # the profile page 404s when no user or organisation has the name
+    try:
+        status, _ = _open("https://github.com/" + urllib.parse.quote(name))
+    except OSError as e:
+        return None, str(e)
+    if status == 404:
+        return 0, "No GitHub user or organisation has this name"
+    if status == 200:
+        return 1, "Username is already in use"
+    if status == 429:
+        return None, "GitHub is rate limiting, slowing down"
+    return None, f"GitHub answered HTTP {status}"
+
+
+def check_steam(name):
+    # the XML profile view says "could not be found" when the custom URL is unused
+    try:
+        status, body = _open(f"https://steamcommunity.com/id/{urllib.parse.quote(name)}/?xml=1")
+    except OSError as e:
+        return None, str(e)
+    text = body.decode("utf-8", "replace")
+    if status == 429:
+        return None, "Steam is rate limiting, slowing down"
+    if status != 200:
+        return None, f"Steam answered HTTP {status}"
+    if "could not be found" in text:
+        return 0, "No Steam profile uses this custom URL"
+    if "<steamID64>" in text:
+        return 1, "Custom URL is already in use"
+    return None, "Steam gave an unexpected answer"
+
+
+# ---------------------------------------------------------------- Roblox profile
+def roblox_profile(name):
+    """Everything public about a Roblox user, or {"error": ...}."""
+    found = _json("https://users.roblox.com/v1/usernames/users",
+                  {"usernames": [name], "excludeBannedUsers": False}).get("data", [])
+    if not found:
+        return {"error": "No Roblox player has that username"}
+    uid = found[0]["id"]
+
+    def safe(fn):
+        try:
+            return fn()
+        except (OSError, ValueError, KeyError, IndexError, TypeError):
+            return None
+
+    jobs = {
+        "user": lambda: _json(f"https://users.roblox.com/v1/users/{uid}"),
+        "avatar": lambda: _json(f"https://thumbnails.roblox.com/v1/users/avatar?userIds={uid}&size=420x420&format=Png")["data"][0]["imageUrl"],
+        "headshot": lambda: _json(f"https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds={uid}&size=150x150&format=Png")["data"][0]["imageUrl"],
+        "friends": lambda: _json(f"https://friends.roblox.com/v1/users/{uid}/friends/count")["count"],
+        "followers": lambda: _json(f"https://friends.roblox.com/v1/users/{uid}/followers/count")["count"],
+        "following": lambda: _json(f"https://friends.roblox.com/v1/users/{uid}/followings/count")["count"],
+        "groups": lambda: _json(f"https://groups.roblox.com/v2/users/{uid}/groups/roles")["data"],
+        "badges": lambda: _json(f"https://badges.roblox.com/v1/users/{uid}/badges?limit=10&sortOrder=Desc")["data"],
+        "presence": lambda: _json("https://presence.roblox.com/v1/presence/users", {"userIds": [uid]})["userPresences"][0],
+        "history": lambda: [x["name"] for x in _json(
+            f"https://users.roblox.com/v1/users/{uid}/username-history?limit=10&sortOrder=Desc")["data"]],
+    }
+    with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
+        futures = {k: pool.submit(safe, fn) for k, fn in jobs.items()}
+        r = {k: f.result() for k, f in futures.items()}
+
+    user = r["user"] or {}
+    groups = sorted(r["groups"] or [], key=lambda g: g.get("group", {}).get("memberCount", 0), reverse=True)[:12]
+    icons = {}
+    if groups:
+        ids = ",".join(str(g["group"]["id"]) for g in groups)
+        icons = {d["targetId"]: d.get("imageUrl") for d in (safe(lambda: _json(
+            f"https://thumbnails.roblox.com/v1/groups/icons?groupIds={ids}&size=150x150&format=Png")["data"]) or [])}
+    badges = r["badges"] or []
+    badge_icons = {}
+    if badges:
+        ids = ",".join(str(b["id"]) for b in badges)
+        badge_icons = {d["targetId"]: d.get("imageUrl") for d in (safe(lambda: _json(
+            f"https://thumbnails.roblox.com/v1/badges/icons?badgeIds={ids}&size=150x150&format=Png")["data"]) or [])}
+    presence = r["presence"] or {}
+    return {
+        "id": uid,
+        "name": user.get("name", found[0].get("name", name)),
+        "displayName": user.get("displayName", found[0].get("displayName", name)),
+        "description": user.get("description", ""),
+        "created": user.get("created"),
+        "banned": user.get("isBanned", False),
+        "verified": user.get("hasVerifiedBadge", False),
+        "avatar": r["avatar"], "headshot": r["headshot"],
+        "friends": r["friends"], "followers": r["followers"], "following": r["following"],
+        "presence": {0: "Offline", 1: "Online", 2: "In a game", 3: "In Studio"}.get(presence.get("userPresenceType"), "Unknown"),
+        "lastLocation": presence.get("lastLocation") or "",
+        "groups": [{"id": g["group"]["id"], "name": g["group"]["name"], "members": g["group"].get("memberCount", 0),
+                    "role": g.get("role", {}).get("name", ""), "icon": icons.get(g["group"]["id"])} for g in groups],
+        "badges": [{"name": b.get("name", ""), "icon": badge_icons.get(b["id"])} for b in badges],
+        "history": r["history"],
+    }

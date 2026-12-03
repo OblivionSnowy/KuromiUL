@@ -1,0 +1,5 @@
+{
+ "version": "2.0.0",
+ "notes": "Roblox profile lookup, GitHub and Steam name checks, theme customiser, Fortnite shop wishlist, auto-updater.",
+ "files": ["ui.html", "vlk_app.py", "fortnite.py", "roblox_names.py", "lookups.py", "updater.py", "VLK Username Logger.bat"]
+}
