@@ -8,7 +8,7 @@ Examples:
   python roblox_names.py --length 5 --out free.txt         # also append hits to a file
 
 Pattern letters: C consonant, V vowel, L letter, D digit, ? any letter/digit,
-W a short word, _ underscore; anything else is kept literally.
+W a short word, O a word from the bigger one-word list, _ underscore; anything else is kept literally.
 """
 import argparse
 import json
@@ -40,6 +40,42 @@ nova oak omen onyx orb orca owl peach pearl pixel plum pog pulse puma quake ques
 rex rift robo rogue rose ruby rune rush sage salt shade shark silk sky slate slime snow sol sonic
 spark star steel storm sun swift taco tide tiger toast toxic tusk vex viper void volt wave wild
 wing wolf wren yeti zap zen zero zest""".split()
+# bigger pool for "One word" names: real words, many uncommon so some are still free
+ONE_WORDS = sorted(set(WORDS + """
+abyss acorn adder aegis agate alder algae alloy almond amber amulet anchor anvil apex apricot
+arbor arcade archer ardent argon aria armor arrow aspen aster astral atlas atom aura aurora autumn
+avalon azure badger bamboo bandit banjo banner baron basalt basil bayou beacon bear beetle bellow
+beryl birch bison bistro blade blight blink bliss blitz bloom blossom blurb bogey bongo bonsai
+boulder bounty bramble brass bravo breeze briar brine bristle brook bruin buckle bugle bunker
+burrow buzzard cactus cadet cairn calico cameo camphor canary candle canyon caper caramel cargo
+carmine carnage carrot cascade cashew castle cedar cello cellar cinder cipher citrus clover cobalt
+cocoa comet condor copper corsair cosmic cougar coyote crater crescent cricket crimson crocus
+crown crystal cumin cypress dagger dahlia daisy dapper datum decoy delta denim dervish desert
+dingo dirge ditto domino dragon drake dryad dune dynamo eagle eclipse eddy elder elixir elm
+emerald empire enigma epoch equinox ermine falcon fable fathom feather fennel ferret fiesta fig
+finch fjord flint flora fondue forge fossil fresco frigate fudge fungi gadget galaxy gambit gamma
+gargoyle garnet gazelle gecko geyser ginger glacier glade glimmer gnome goblin gopher gorge
+granite graphite gravel griffin grizzly grotto guava halo hammer harbor harp harvest hazel
+heron hickory hollow horizon hornet husky hydra hyena icicle igloo indigo inferno iris islet
+jackal jaguar jasper javelin jester jigsaw jolly jubilee juniper jupiter karma kayak kelp kernel
+kestrel kettle kiwi koala kraken lagoon lancer lantern larch lark laser latte laurel legend lemon
+lemur lichen lilac linen locket locust lodge lucid lumen lunar lupine lyric macaw magma magnet
+mallow mammoth mantis marble marlin marsh marvel mason meadow medley melon mercury merlin meteor
+mimic minnow mirage mocha mohawk molten monarch monsoon moose mosaic mozzie muffin mural musket
+mustang nacho narwhal nebula nectar needle nimbus nomad nutmeg oasis obsidian ocelot octane olive
+onion opal oracle orbit orchid osprey otter outlaw oyster paddle pagoda paladin panda panther
+papaya paprika parrot pastel patrol pebble pecan pelican pepper petal phantom phoenix pickle
+pilgrim pinecone piper pirate pistachio plasma polar pollen poncho poppy porter potion prairie
+prism prowl puffin pumpkin python quartz quasar quill quiver radar radish raptor ravine reef
+relic remedy ripple river rocket rodeo rover rumble saber saffron salmon sapphire satin saturn
+scarab scarlet scout sentinel sepia sequoia serpent shadow shamrock sherpa shogun sierra signal
+sketch sloth smoky solar sonnet sorbet sparrow specter sphinx spice spider spruce squall squid
+stallion stardust stealth stingray stone stork summit sundae sunset tamarind tango tapir tempest
+temple tenor thistle thorn thunder thyme timber titan topaz torch tornado totem toucan trident
+trinket trout truffle tulip tundra turbo turret tusker twilight typhoon umber unicorn valor
+vandal vanilla vapor velvet venom vertex vesper vigil vine violet vortex vulture waffle walnut
+walrus warden wasp whisker willow wisp wizard wombat yarrow yonder yukon zebra zenith zephyr zinc
+zircon zodiac""".split()))
 CHARSETS = {"letters": string.ascii_lowercase, "digits": string.digits,
             "alnum": string.ascii_lowercase + string.digits}
 
@@ -53,8 +89,8 @@ def locally_valid(name):
 
 def from_pattern(pattern, caps=False):
     def part(c):
-        if c == "W":
-            word = random.choice(WORDS)
+        if c in "WO":  # O = a word from the bigger one-word pool
+            word = random.choice(WORDS if c == "W" else ONE_WORDS)
             return word.capitalize() if caps else word
         return random.choice(POOLS[c]) if c in POOLS else c
     return "".join(part(c) for c in pattern)

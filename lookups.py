@@ -122,10 +122,27 @@ def invite_info(code):
         return {"error": "Discord is rate limiting, slowing down"}
     if status != 200:
         return {"error": f"Discord answered HTTP {status}"}
-    g = json.loads(body).get("guild") or {}
-    icon = f"https://cdn.discordapp.com/icons/{g['id']}/{g['icon']}.png?size=128" if g.get("id") and g.get("icon") else ""
-    return {"taken": True, "guild": {"name": g.get("name", "a server"), "icon": icon,
-                                     "members": json.loads(body).get("approximate_member_count")}}
+    d = json.loads(body)
+    g = d.get("guild") or {}
+    cdn = "https://cdn.discordapp.com"
+    icon = f"{cdn}/icons/{g['id']}/{g['icon']}.png?size=128" if g.get("id") and g.get("icon") else ""
+    banner = f"{cdn}/banners/{g['id']}/{g['banner']}.png?size=600" if g.get("id") and g.get("banner") else ""
+    return {"taken": True, "guild": {
+        "name": g.get("name", "a server"), "icon": icon, "banner": banner,
+        "description": g.get("description") or "",
+        "members": d.get("approximate_member_count"), "online": d.get("approximate_presence_count"),
+        "boosts": g.get("premium_subscription_count"), "tier": g.get("premium_tier"),
+        "vanity": g.get("vanity_url_code") or "", "verification": g.get("verification_level"),
+        "features": sorted(GUILD_FEATURES[f] for f in g.get("features") or [] if f in GUILD_FEATURES),
+        "channel": (d.get("channel") or {}).get("name", ""),
+        "expires": d.get("expires_at")}}
+
+
+# the invite features worth showing, in plain words
+GUILD_FEATURES = {"VERIFIED": "Verified", "PARTNERED": "Partnered", "COMMUNITY": "Community",
+                  "DISCOVERABLE": "In Server Discovery", "VANITY_URL": "Custom invite link",
+                  "ANIMATED_ICON": "Animated icon", "BANNER": "Banner", "ROLE_ICONS": "Role icons",
+                  "MEMBER_VERIFICATION_GATE_ENABLED": "Rules screening", "WELCOME_SCREEN_ENABLED": "Welcome screen"}
 
 
 def check_invite(code):
@@ -136,6 +153,26 @@ def check_invite(code):
     if "error" in r:
         return None, r["error"]
     return (1, f"Used by {r['guild']['name']}") if r["taken"] else (0, "No server uses this invite link")
+
+
+def minecraft_valid(name):
+    """Java Edition: 3-16 letters, digits, underscore."""
+    return bool(re.fullmatch(r"[A-Za-z0-9_]{3,16}", name))
+
+
+def check_minecraft(name):
+    # Mojang's own profile lookup: 404 when no Java account has the name
+    try:
+        status, _ = _open("https://api.mojang.com/users/profiles/minecraft/" + urllib.parse.quote(name))
+    except OSError as e:
+        return None, str(e)
+    if status == 200:
+        return 1, "Username is already in use"
+    if status in (204, 404):
+        return 0, "No Minecraft Java account has this name"
+    if status == 429:
+        return None, "Mojang is rate limiting, slowing down"
+    return None, f"Mojang answered HTTP {status}"
 
 
 def check_snapchat(name):
@@ -217,6 +254,50 @@ def roblox_profile(name):
         "badges": [{"name": b.get("name", ""), "icon": badge_icons.get(b["id"])} for b in badges],
         "history": r["history"],
     }
+
+
+# ---------------------------------------------------------------- Roblox limited prices
+def _asset_icons(ids):
+    if not ids:
+        return {}
+    data = _json("https://thumbnails.roblox.com/v1/assets?" + urllib.parse.urlencode(
+        {"assetIds": ",".join(map(str, ids)), "size": "150x150", "format": "Png"})).get("data", [])
+    return {d["targetId"]: d.get("imageUrl") for d in data}
+
+
+def search_limiteds(keyword):
+    """Limited / collectible items matching a search, with their lowest resale price."""
+    keyword = keyword.strip()[:50]
+    if len(keyword) < 2:
+        return {"error": "Type at least 2 letters"}
+    found = _json("https://catalog.roblox.com/v2/search/items/details?" + urllib.parse.urlencode(
+        {"keyword": keyword, "salesTypeFilter": 2, "limit": 30})).get("data", [])
+    # Roblox's own limiteds first, then UGC limiteds
+    items = sorted((i for i in found if i.get("itemType") == "Asset"), key=lambda i: i.get("creatorTargetId") != 1)
+    try:
+        icons = _asset_icons([i["id"] for i in items])
+    except (OSError, ValueError):
+        icons = {}
+    return {"items": [{"id": i["id"], "name": str(i.get("name", "")).strip(), "creator": i.get("creatorName", ""),
+                       "roblox": i.get("creatorTargetId") == 1, "lowest": i.get("lowestResalePrice") or i.get("lowestPrice"),
+                       "price": i.get("price"), "image": icons.get(i["id"])} for i in items]}
+
+
+def limited_price(asset_id):
+    """Current lowest resale price and recent average price (RAP) of one limited."""
+    asset_id = int(asset_id)
+    d = _json(f"https://economy.roblox.com/v2/assets/{asset_id}/details")
+    c = d.get("CollectiblesItemDetails") or {}
+    try:
+        rap = _json(f"https://economy.roblox.com/v1/assets/{asset_id}/resale-data").get("recentAveragePrice")
+    except (OSError, ValueError):
+        rap = None
+    try:
+        image = _asset_icons([asset_id]).get(asset_id)
+    except (OSError, ValueError):
+        image = None
+    return {"id": asset_id, "name": d.get("Name", ""), "lowest": c.get("CollectibleLowestResalePrice"),
+            "stock": c.get("TotalQuantity"), "rap": rap, "image": image}
 
 
 # ---------------------------------------------------------------- Roblox group names

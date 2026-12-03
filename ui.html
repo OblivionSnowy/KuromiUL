@@ -710,7 +710,7 @@
   .tag.free { background: rgba(255, 111, 181, .16); color: #ff9fcf; }
   .tag.rbx { background: rgba(169, 112, 255, .16); color: #c7a6ff; }
   .tag.fn { background: rgba(255, 111, 181, .16); color: #ff9fcf; }
-  .tag.gh, .tag.st, .tag.dc, .tag.sc { background: var(--surface-3); color: var(--text-2); }
+  .tag.gh, .tag.st, .tag.dc, .tag.sc, .tag.mc { background: var(--surface-3); color: var(--text-2); }
   .status.on { border-color: rgba(255, 111, 181, .45); }
   .status.on .dot { background: var(--accent); }
   .nav .count.bump { background: var(--accent); }
@@ -903,7 +903,7 @@
   .tag.epic { background: rgba(185,147,255,.16); color: #d6c0ff; border-color: rgba(185,147,255,.35); }
   .tag.rare { background: rgba(255,110,180,.14); color: var(--blush); border-color: rgba(255,110,180,.3); }
   .tag.common, .tag.wait { background: rgba(255,255,255,.05); color: var(--text-2); border-color: var(--border); }
-  .tag.rbx, .tag.fn, .tag.gh, .tag.st, .tag.dc, .tag.sc { background: rgba(8,5,11,.75); color: var(--blush); border-color: var(--border); }
+  .tag.rbx, .tag.fn, .tag.gh, .tag.st, .tag.dc, .tag.sc, .tag.mc { background: rgba(8,5,11,.75); color: var(--blush); border-color: var(--border); }
 
   /* ---- found tiles: little stained-glass windows ---- */
   .tile, .tile.rt-og, .tile.rt-epic, .tile.rt-rare { background: var(--velvet); border: 1px solid var(--border); border-radius: 60px 60px 14px 14px / 30px 30px 14px 14px; box-shadow: 0 18px 30px -20px #000; animation: pop .6s cubic-bezier(.16,1,.3,1) backwards; transition: transform .4s cubic-bezier(.16,1,.3,1), box-shadow .4s, border-color .4s; }
@@ -1276,7 +1276,7 @@
   .tag.rare { background: rgba(224,48,79,.14); color: var(--accent-hi); }
   .tag.common, .tag.wait { background: rgba(255,255,255,.06); color: var(--text-2); }
   .tag.bad { background: rgba(233,182,90,.14); color: var(--gold); }
-  .tag.rbx, .tag.fn, .tag.gh, .tag.st, .tag.dc, .tag.sc { background: rgba(255,255,255,.06); color: var(--text-2); }
+  .tag.rbx, .tag.fn, .tag.gh, .tag.st, .tag.dc, .tag.sc, .tag.mc { background: rgba(255,255,255,.06); color: var(--text-2); }
 
   /* found tiles: plain cards with a solid colour strip */
   .tiles { gap: 10px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
@@ -1478,6 +1478,28 @@
   .pois span { padding: 4px 9px; border-radius: 99px; background: var(--surface-3); color: var(--text-2); font-size: 12px; }
   .pois span.pick { background: var(--accent); color: #fff; }
   .inv-icon { width: 40px; height: 40px; border-radius: 12px; object-fit: cover; flex: none; }
+
+  /* ---- minecraft, server lookup, limited prices ---- */
+  .tag.mc { background: rgba(98,180,122,.16); color: #7fd196; }
+  :root[data-platform="minecraft"] { --accent: #4f9d5d; --accent-hi: #7fd196; --accent-grad: linear-gradient(135deg, #3c7a47, #7fd196); --glow-1: rgba(98,180,122,.14); --glow-2: rgba(60,122,71,.1); }
+  .srv { margin-top: 12px; border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; background: var(--surface-2); }
+  .srv-banner { height: 90px; background-size: cover; background-position: center; }
+  .srv-body { padding: 12px 14px; }
+  .srv-stats { display: flex; flex-wrap: wrap; gap: 16px; margin: 4px 0 8px; font-size: 13px; color: var(--text-2); }
+  .srv-stats b { color: var(--text); font-weight: 700; }
+  .srv-stats .on::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-right: 6px; }
+  .srv-desc { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .srv-feats { display: flex; flex-wrap: wrap; gap: 6px; }
+  .srv-feats span { padding: 3px 8px; border-radius: 99px; background: var(--surface-3); color: var(--text-2); font-size: 11.5px; }
+  .lim-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .lim { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface-2); }
+  .lim img { width: 48px; height: 48px; border-radius: 8px; background: var(--surface-3); flex: none; object-fit: contain; }
+  .lim .who { flex: 1; min-width: 0; }
+  .lim .who b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lim .who span { font-size: 12px; color: var(--muted); }
+  .lim .rbx-price { font-weight: 700; white-space: nowrap; }
+  .lim input { width: 110px; }
+  .lim.hit { border-color: var(--green); }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
 </style>
 </head>
@@ -1500,6 +1522,7 @@
       <button class="plat" data-p="steam">S <span>Steam</span></button>
       <button class="plat" data-p="discord">D <span>Discord</span></button>
       <button class="plat" data-p="snapchat">S <span>Snapchat</span></button>
+      <button class="plat" data-p="minecraft">M <span>Minecraft</span></button>
     </div>
 
     <div class="nav-label">Usernames</div>
@@ -1513,6 +1536,7 @@
     <div class="nav-label">Roblox</div>
     <nav class="nav">
       <button data-view="rbx" title="Profile Lookup"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profile Lookup</span></button>
+      <button data-view="lim" title="Limited prices"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span>Limited prices</span></button>
     </nav>
 
     <div class="nav-label">Fortnite</div>
@@ -1574,6 +1598,7 @@
                   <button class="preset" data-p="WDD"><b>Word + 2 digits</b><span>Nova42</span></button>
                   <button class="preset" data-p="W_W"><b>Word _ Word</b><span>Frost_Fang</span></button>
                   <button class="preset" data-p="WCV"><b>Word + syllable</b><span>Pixelra</span></button>
+                  <button class="preset" data-p="O" style="grid-column:1/-1" title="Real one-word names from a list of 600+ words. Most are taken, so expect few finds."><b>One word</b><span>Zephyr</span></button>
                 </div>
                 <div class="grid2" style="margin-top:10px">
                   <div class="field"><label>Max length</label>
@@ -1690,7 +1715,7 @@
         <div class="card">
           <div class="toolbar">
             <input class="input mono" id="filter" placeholder="search saved names…" spellcheck="false">
-            <select id="platFilter"><option value="all">All games</option><option value="roblox">Roblox</option><option value="fortnite">Fortnite</option><option value="github">GitHub</option><option value="steam">Steam</option><option value="discord">Discord</option><option value="snapchat">Snapchat</option></select>
+            <select id="platFilter"><option value="all">All games</option><option value="roblox">Roblox</option><option value="fortnite">Fortnite</option><option value="github">GitHub</option><option value="steam">Steam</option><option value="discord">Discord</option><option value="snapchat">Snapchat</option><option value="minecraft">Minecraft</option></select>
             <select id="sort"><option value="new">Newest</option><option value="rarity">Rarest</option><option value="length">Shortest</option><option value="az">A–Z</option></select>
             <button class="btn small" id="recheckBtn"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg>Recheck all</button>
             <button class="btn small ghost" id="exportBtn">Export .txt</button>
@@ -1746,6 +1771,22 @@
         </div>
         <div class="cartbar" id="cartBar"></div>
         <div id="shopBody"></div>
+      </section>
+
+      <!-- ================= ROBLOX LIMITED PRICES ================= -->
+      <section class="view" id="view-lim">
+        <div class="card">
+          <h2>Tracked items</h2>
+          <div class="lim-list" id="limTracked"></div>
+          <div class="hint">Prices are checked every 5 minutes while the app is open. You get a pop-up and a Discord message (main webhook) when the cheapest reseller drops to your price.</div>
+        </div>
+        <div class="card">
+          <div class="row">
+            <input class="input" id="limQ" placeholder="search limiteds, e.g. dominus, valkyrie, sparkle time" spellcheck="false">
+            <button class="btn accent" id="limBtn">Search</button>
+          </div>
+          <div class="lim-list" id="limResults"></div>
+        </div>
       </section>
 
       <!-- ================= ROBLOX PROFILE ================= -->
@@ -1992,6 +2033,7 @@ const PLATFORM = {
   github: { label: "GitHub", short: "GITHUB", tag: "gh", max: 39, profile: n => "https://github.com/" + encodeURIComponent(n), taken: "a GitHub account uses this name" },
   steam: { label: "Steam", short: "STEAM", tag: "st", max: 32, profile: n => "https://steamcommunity.com/id/" + encodeURIComponent(n), taken: "a Steam profile uses this custom URL" },
   discord: { label: "Discord", short: "DISCORD", tag: "dc", max: 32, taken: "a Discord account uses this name" },
+  minecraft: { label: "Minecraft", short: "MINECRAFT", tag: "mc", max: 16, profile: n => "https://namemc.com/profile/" + encodeURIComponent(n), taken: "a Minecraft Java account uses this name" },
   snapchat: { label: "Snapchat", short: "SNAPCHAT", tag: "sc", max: 15, profile: n => "https://www.snapchat.com/add/" + encodeURIComponent(n.toLowerCase()), taken: "a public Snapchat profile uses this name" },
 };
 const plat = p => PLATFORM[p] || PLATFORM.roblox;
@@ -3486,6 +3528,7 @@ async function checkInvite() {
     out.innerHTML = `<div class="verdict">${g.icon ? `<img class="inv-icon" src="${esc(g.icon)}" alt="">` : ""}<div class="who"><b>discord.gg/${esc(code)}</b><div class="line"><span class="tag taken">TAKEN</span>${esc(g.name)}${g.members != null ? " · " + fmtNum(g.members) + " members" : ""}</div></div>
       <button class="btn small" id="inviteWatch">${ICON.plus} Snipe</button></div>`;
     $("inviteWatch").onclick = () => addWatch([code], "invite");
+    out.insertAdjacentHTML("beforeend", serverCard(g));
   } else {
     out.innerHTML = `<div class="verdict"><div class="who"><b>discord.gg/${esc(code)}</b><div class="line"><span class="tag free">AVAILABLE</span>No server uses this invite link</div></div>
       <button class="icon-btn" id="inviteCopy" title="Copy">${ICON.copy}</button></div>`;
@@ -3510,6 +3553,118 @@ fillSettingsUI = () => {
     setTimeout(() => settings.newPost && postNew(false), 6000);
     setInterval(() => { if (settings.newPost) { newData = null; postNew(false); } }, 30 * 60000);
   }
+};
+
+// ================= minecraft, one word, Discord server lookup, Roblox limited prices =================
+PAGES.lim = ["Limited prices", "Track Roblox limited prices and get pinged on a drop"];
+Object.assign(settings, Object.assign({ rbxTrack: [] }, settings));
+const robux = n => n == null ? "—" : "R$ " + fmtNum(n);
+
+// ---- Discord server details on the invite card
+function serverCard(g) {
+  const verify = ["None", "Low", "Medium", "High", "Highest"][g.verification] || "";
+  return `<div class="srv">
+    ${g.banner ? `<div class="srv-banner" style="background-image:url('${esc(g.banner)}')"></div>` : ""}
+    <div class="srv-body">
+      <div class="srv-stats">
+        <span class="on"><b>${fmtNum(g.online)}</b> online</span>
+        <span><b>${fmtNum(g.members)}</b> members</span>
+        <span>Boost level <b>${g.tier ?? 0}</b> (${fmtNum(g.boosts ?? 0)} boosts)</span>
+        ${verify ? `<span>Verification <b>${verify}</b></span>` : ""}
+        ${g.vanity ? `<span>Custom link <b>discord.gg/${esc(g.vanity)}</b></span>` : ""}
+        ${g.expires ? `<span>Invite expires <b>${new Date(g.expires).toLocaleDateString()}</b></span>` : ""}
+      </div>
+      ${g.description ? `<div class="srv-desc">${esc(g.description)}</div>` : ""}
+      ${g.features.length ? `<div class="srv-feats">${g.features.map(f => `<span>${esc(f)}</span>`).join("")}</div>` : ""}
+    </div></div>`;
+}
+
+// ---- Roblox limited prices
+let limResults = [];
+async function searchLimiteds() {
+  const q = $("limQ").value.trim();
+  if (!q) return;
+  $("limResults").innerHTML = '<div class="skel" style="height:66px"></div>'.repeat(4);
+  const r = await api("/api/rbx/limiteds?q=" + encodeURIComponent(q)).catch(() => ({ error: "Lost connection to the app" }));
+  if (r.error) { $("limResults").innerHTML = `<div class="empty">${esc(r.error)}</div>`; return; }
+  limResults = r.items;
+  $("limResults").innerHTML = limResults.length ? limResults.map((it, i) => `<div class="lim">
+      ${it.image ? `<img src="${esc(it.image)}" alt="">` : `<img alt="">`}
+      <div class="who"><b>${esc(it.name)}</b><span>${it.roblox ? "Roblox limited" : "UGC limited · " + esc(it.creator)}</span></div>
+      <span class="rbx-price" title="Cheapest reseller right now">${robux(it.lowest)}</span>
+      <button class="btn small" data-track="${i}">${settings.rbxTrack.some(t => t.id === it.id) ? "Tracking" : ICON.plus + " Track"}</button></div>`).join("")
+    : `<div class="empty">No limiteds called "${esc(q)}"</div>`;
+}
+$("limBtn").onclick = searchLimiteds;
+$("limQ").onkeydown = e => { if (e.key === "Enter") searchLimiteds(); };
+$("limResults").onclick = e => {
+  const b = e.target.closest("[data-track]");
+  if (!b) return;
+  const it = limResults[+b.dataset.track];
+  if (settings.rbxTrack.some(t => t.id === it.id)) return toast("Already tracking " + it.name);
+  // start the alert just under today's price; change it in the list above
+  settings.rbxTrack.push({ id: it.id, name: it.name, image: it.image, lowest: it.lowest, rap: null, target: it.lowest ? Math.max(1, Math.floor(it.lowest * 0.9)) : 0, alerted: false });
+  saveSettings(); renderTracked(); refreshPrice(settings.rbxTrack.at(-1));
+  b.textContent = "Tracking";
+  toast("Tracking " + it.name);
+};
+function renderTracked() {
+  const list = settings.rbxTrack;
+  $("limTracked").innerHTML = list.length ? list.map((t, i) => `<div class="lim ${t.target && t.lowest != null && t.lowest <= t.target ? "hit" : ""}">
+      ${t.image ? `<img src="${esc(t.image)}" alt="">` : `<img alt="">`}
+      <div class="who"><b>${esc(t.name)}</b><span>Cheapest ${robux(t.lowest)} · average sale ${robux(t.rap)}</span></div>
+      <label class="hint" style="margin:0">Alert at or below</label>
+      <input class="input mono" type="number" min="0" data-target="${i}" value="${t.target || ""}" placeholder="R$">
+      <a class="btn small" style="text-decoration:none" target="_blank" href="https://www.roblox.com/catalog/${encodeURIComponent(t.id)}">Open</a>
+      <button class="icon-btn" data-untrack="${i}" title="Stop tracking"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>`).join("")
+    : `<div class="empty">Search below and press Track to watch an item's price.</div>`;
+}
+$("limTracked").onchange = e => {
+  const inp = e.target.closest("[data-target]");
+  if (!inp) return;
+  const t = settings.rbxTrack[+inp.dataset.target];
+  t.target = Math.max(0, Math.floor(+inp.value || 0)); t.alerted = false;
+  saveSettings(); renderTracked(); checkPriceAlert(t);
+};
+$("limTracked").onclick = e => {
+  const b = e.target.closest("[data-untrack]");
+  if (!b) return;
+  settings.rbxTrack.splice(+b.dataset.untrack, 1);
+  saveSettings(); renderTracked();
+};
+function checkPriceAlert(t) {
+  const hit = t.target && t.lowest != null && t.lowest <= t.target;
+  if (hit && !t.alerted) {
+    t.alerted = true;
+    const msg = `${t.name} is ${robux(t.lowest)} (your alert: ${robux(t.target)})`;
+    toast(msg); ding(); notify("Roblox limited price drop", msg);
+    if (settings.webhook) postJSON("/api/discord", { url: settings.webhook, name: t.name, kind: "price",
+      detail: `Cheapest reseller: **${robux(t.lowest)}**\nYour alert: ${robux(t.target)}\nAverage sale: ${robux(t.rap)}\nhttps://www.roblox.com/catalog/${t.id}` })
+      .then(r => { if (!r.ok) toast("Discord: " + r.error, true); }).catch(() => {});
+  } else if (!hit) t.alerted = false; // price went back up: alert again on the next drop
+}
+async function refreshPrice(t) {
+  const r = await api("/api/rbx/price?id=" + encodeURIComponent(t.id)).catch(() => null);
+  if (!r || r.error) return;
+  Object.assign(t, { lowest: r.lowest, rap: r.rap, image: r.image || t.image, name: r.name || t.name });
+  checkPriceAlert(t);
+}
+async function refreshPrices() {
+  for (const t of settings.rbxTrack) { await refreshPrice(t); await sleep(400); }
+  if (settings.rbxTrack.length) saveSettings();
+  if (view === "lim") renderTracked();
+}
+setInterval(refreshPrices, 5 * 60000);
+
+const _go5 = go;
+go = v => { _go5(v); if (v === "lim") { renderTracked(); refreshPrices(); } };
+document.querySelectorAll(".nav button").forEach(b => b.onclick = () => go(b.dataset.view));
+
+const _fill6 = fillSettingsUI;
+let limStarted = false;
+fillSettingsUI = () => {
+  _fill6();
+  if (!limStarted && settingsLoaded) { limStarted = true; setTimeout(refreshPrices, 8000); }
 };
 </script>
 </body>

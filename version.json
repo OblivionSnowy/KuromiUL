@@ -1,6 +1,6 @@
 {
- "version": "2.9.0",
- "notes": "New cosmetics page (with Discord posts after each update), Fortnite map with a random drop picker, Discord invite link checker and sniper, and separate Discord channels for names, shop and new cosmetics.",
+ "version": "2.10.0",
+ "notes": "Minecraft name checks, a One word name style, Discord server details on invite links, and a Roblox limited price tracker with drop alerts.",
  "files": [
   "VLK Username Logger.bat",
   "fortnite.py",

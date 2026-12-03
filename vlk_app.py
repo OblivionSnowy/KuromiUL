@@ -69,9 +69,9 @@ def owner_of(name):
 
 
 VALIDATORS = {"fortnite": fortnite.valid, "github": lookups.github_valid, "steam": lookups.steam_valid,
-              "discord": lookups.discord_valid, "snapchat": lookups.snapchat_valid, "invite": lookups.invite_valid}
+              "discord": lookups.discord_valid, "snapchat": lookups.snapchat_valid, "invite": lookups.invite_valid, "minecraft": lookups.minecraft_valid}
 GAMES = {"fortnite": "Fortnite", "github": "GitHub", "steam": "Steam", "discord": "Discord", "snapchat": "Snapchat",
-         "invite": "Discord invite"}
+         "invite": "Discord invite", "minecraft": "Minecraft"}
 LOWERCASE = ("discord", "snapchat")  # these store usernames in lowercase only
 
 
@@ -92,10 +92,12 @@ def check_name(name, platform, fn_key):
         return lookups.check_snapchat(name)
     if platform == "invite":
         return lookups.check_invite(name)
+    if platform == "minecraft":
+        return lookups.check_minecraft(name)
     return check(name, 0.6)
 
 
-def send_discord(url, name, tier, kind="found", platform="roblox"):
+def send_discord(url, name, tier, kind="found", platform="roblox", detail=""):
     # only real Discord webhooks, so the app can't be used to post anywhere else
     if not isinstance(url, str) or not url.startswith(WEBHOOK_PREFIXES):
         raise ValueError("That isn't a Discord webhook URL")
@@ -107,6 +109,8 @@ def send_discord(url, name, tier, kind="found", platform="roblox"):
     elif kind == "wish":
         embed = {"title": "Wishlist item is in the Fortnite Item Shop!", "description": f"**{name}** is in today's shop.",
                  "color": 0xFFB02E}
+    elif kind == "price":
+        embed = {"title": "Roblox limited price drop", "description": f"**{name}**\n{detail}", "color": 0x00B06F}
     elif kind == "sniped":
         embed = {"title": f"Sniper: a {game} name just became free!",
                  "description": f"`{name}`\nRarity: **{tier}**\nGrab it before someone else does.", "color": 0xFF4D58}
@@ -376,6 +380,16 @@ class Handler(BaseHTTPRequestHandler):
                     self.reply(lookups.check_group(q.get("name", "")))
                 except (OSError, ValueError, KeyError) as e:
                     self.reply({"error": f"Roblox didn't answer ({e})"})
+            elif path == "/api/rbx/limiteds":
+                try:
+                    self.reply(lookups.search_limiteds(q.get("q", "")))
+                except (OSError, ValueError, KeyError) as e:
+                    self.reply({"error": f"Roblox didn't answer ({e})"})
+            elif path == "/api/rbx/price":
+                try:
+                    self.reply(lookups.limited_price(q.get("id", "")))
+                except (OSError, ValueError, KeyError) as e:
+                    self.reply({"error": f"Roblox didn't answer ({e})"})
             elif path == "/api/fn/cosmetics":
                 self.reply(fortnite.cosmetics(q.get("q", "")))
             elif path == "/api/version":
@@ -479,7 +493,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 body = body if isinstance(body, dict) else {}
                 send_discord(body.get("url"), str(body.get("name", ""))[:60], body.get("tier"),
-                             body.get("kind", "found"), body.get("platform", "roblox"))
+                             body.get("kind", "found"), body.get("platform", "roblox"), str(body.get("detail", ""))[:300])
                 return self.reply({"ok": True})
             except ValueError as e:
                 return self.reply({"ok": False, "error": str(e)})
