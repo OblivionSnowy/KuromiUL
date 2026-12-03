@@ -1771,6 +1771,7 @@
               </div>
               <label class="switch" style="margin-top:12px"><input type="checkbox" id="shopPost"><span class="track"></span>Post the Item Shop every day</label>
               <div class="row" style="margin-top:10px">
+                <select id="shopPostStyle" style="width:auto"><option value="list">List with icons</option><option value="grid">Picture grid</option></select>
                 <select id="shopPostMode" style="width:auto"><option value="new">Only new items</option><option value="all">Every item</option></select>
                 <button class="btn" id="shopPostNow">Post today's shop now</button>
               </div>
@@ -3114,7 +3115,7 @@ $("shopBody").addEventListener("click", e => {
 });
 
 // ================= daily Item Shop to Discord =================
-Object.assign(settings, Object.assign({ shopPost: false, shopPostMode: "new", lastShopPost: "" }, settings));
+Object.assign(settings, Object.assign({ shopPost: false, shopPostMode: "new", shopPostStyle: "list", lastShopPost: "" }, settings));
 const isNewToday = o => o.inDate && shopData && o.inDate.slice(0, 10) === (shopData.date || "").slice(0, 10);
 async function postShop(manual) {
   if (!settings.webhook) return manual && toast("Add your Discord webhook first", true);
@@ -3123,15 +3124,19 @@ async function postShop(manual) {
   const day = (shopData.date || new Date().toISOString()).slice(0, 10), newOnly = settings.shopPostMode === "new";
   const postKey = day + ":" + settings.shopPostMode;
   if (!manual && settings.lastShopPost === postKey) return;
-  const items = shopData.entries.filter(o => !newOnly || isNewToday(o)).map(o => ({ name: o.name, price: o.price, section: o.section, rarity: o.rarity, image: o.image }));
+  // shop order: section by section, items as the shop lists them
+  const items = shopData.entries.map((o, i) => [o, i]).sort((a, b) => (a[0].sectionRank - b[0].sectionRank) || (a[1] - b[1])).map(x => x[0])
+    .filter(o => !newOnly || isNewToday(o))
+    .map(o => ({ name: o.name, price: o.price, regular: o.regular, type: o.type, section: o.section, rarity: o.rarity, image: o.image, thumb: o.thumb, isNew: isNewToday(o) }));
   if (manual) toast(`Posting ${items.length} items to Discord…`);
-  const r = await postJSON("/api/discord/shop", { url: settings.webhook, date: day, items, newOnly }).catch(() => ({ ok: false, error: "app not reachable" }));
+  const r = await postJSON("/api/discord/shop", { url: settings.webhook, date: day, items, newOnly, style: settings.shopPostStyle }).catch(() => ({ ok: false, error: "app not reachable" }));
   if (r.ok) { settings.lastShopPost = postKey; saveSettings(); }
   if (manual || !r.ok) toast(r.ok ? `Posted ${r.count} shop items to Discord` : "Discord: " + r.error, !r.ok);
 }
 $("shopPostNow").onclick = () => postShop(true);
 $("shopPost").onchange = e => { settings.shopPost = e.target.checked; saveSettings(); if (settings.shopPost) postShop(false); };
 $("shopPostMode").onchange = e => { settings.shopPostMode = e.target.value; saveSettings(); };
+$("shopPostStyle").onchange = e => { settings.shopPostStyle = e.target.value; saveSettings(); };
 // once settings have loaded, and then every 30 minutes, post the new day's shop if it hasn't been posted yet
 const _fill3 = fillSettingsUI;
 let shopPostStarted = false;
@@ -3139,6 +3144,7 @@ fillSettingsUI = () => {
   _fill3();
   $("shopPost").checked = settings.shopPost;
   $("shopPostMode").value = settings.shopPostMode;
+  $("shopPostStyle").value = settings.shopPostStyle || "list";
   if (!shopPostStarted && settingsLoaded) {
     shopPostStarted = true;
     setTimeout(() => settings.shopPost && postShop(false), 4000);

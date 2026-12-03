@@ -139,6 +139,59 @@ def _post_files(url, content, files):
             raise OSError(f"Discord answered {e.code}: {str(info.get('message', detail))[:200]}") from None
 
 
+RARITY_COLORS = {"legendary": 0xC76B29, "epic": 0x9D3BD6, "rare": 0x2F86D6, "uncommon": 0x5AA624, "common": 0x6F6F6F}
+THUMB_HOSTS = ("fortnite-api.com", "cdn.fortnite-api.com")
+
+
+def _post_json(url, body):
+    """Webhook post with JSON. Retries when Discord rate-limits, shows Discord's reason otherwise."""
+    data = json.dumps(body).encode()
+    for attempt in range(5):
+        req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json", "User-Agent": "VLKUsernameLogger/1.0"})
+        try:
+            urllib.request.urlopen(req, timeout=30).close()
+            return
+        except HTTPError as e:
+            detail = e.read().decode("utf-8", "replace")
+            try:
+                info = json.loads(detail)
+            except ValueError:
+                info = {}
+            if e.code == 429 and attempt < 4:
+                time.sleep(min(30, float(info.get("retry_after", 2)) + .3))
+                continue
+            raise OSError(f"Discord answered {e.code}: {str(info.get('message', detail))[:200]}") from None
+
+
+def send_shop_list(url, date, items, new_only):
+    """Post the shop as a written list in shop order: one row per item with its name,
+    type, price and a small icon (Discord loads the icons itself, so this is quick)."""
+    embeds = []
+    for it in items:
+        name = str(it.get("name", ""))[:100]
+        price, regular = int(it.get("price") or 0), int(it.get("regular") or 0)
+        line = f"{str(it.get('type') or 'Item')[:40]} · **{price:,} V-Bucks**"
+        if regular > price:
+            line += f" ~~{regular:,}~~"
+        if it.get("isNew"):
+            line += " · New today"
+        e = {"title": name, "description": line, "color": RARITY_COLORS.get(it.get("rarity"), 0x8A3456),
+             "author": {"name": str(it.get("section") or "Item Shop")[:100]}}
+        thumb = str(it.get("thumb") or "")
+        host = urlparse(thumb).hostname or ""
+        if thumb.startswith("https://") and any(host == h or host.endswith("." + h) for h in THUMB_HOSTS):
+            e["thumbnail"] = {"url": thumb}
+        embeds.append(e)
+    head = f"**{'New in the' if new_only else 'Today’s'} Fortnite Item Shop** · {str(date)[:10]} · {len(items)} items"
+    for n in range(0, len(embeds), 10):  # Discord: 10 embeds per message
+        body = {"username": "Kuromi's UL", "embeds": embeds[n:n + 10]}
+        if n == 0:
+            body["content"] = head
+        _post_json(url, body)
+        time.sleep(0.45)  # stay under the webhook's ~5 posts / 2 seconds
+    return len(items)
+
+
 def send_shop_pictures(url, date, items, new_only):
     """Post the shop as grid pictures with each item's icon, name and price."""
     import shop_image  # needs Pillow; ImportError makes the caller fall back to text
@@ -349,10 +402,13 @@ class Handler(BaseHTTPRequestHandler):
                 if not items:
                     raise ValueError("No new items in today's shop" if new_only else "The shop is empty")
                 items = [i for i in items[:600] if isinstance(i, dict)]
-                try:
-                    n = send_shop_pictures(url, date, items, new_only)
-                except ImportError:  # no Pillow: post the text list instead
-                    n = send_shop(url, date, items, new_only)
+                if body.get("style") == "grid":
+                    try:
+                        n = send_shop_pictures(url, date, items, new_only)
+                    except ImportError:  # no Pillow: post the list instead
+                        n = send_shop_list(url, date, items, new_only)
+                else:
+                    n = send_shop_list(url, date, items, new_only)
                 return self.reply({"ok": True, "count": n})
             except ValueError as e:
                 return self.reply({"ok": False, "error": str(e)})

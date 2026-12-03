@@ -1,6 +1,6 @@
 {
- "version": "2.6.0",
- "notes": "Daily Item Shop to Discord (picture grids, new or all items), prefix/suffix removed, Edge image AI menu blocked, reliable full-shop posting.",
+ "version": "2.7.0",
+ "notes": "Discord shop posts are now a written list in shop order with a small icon for every item (faster). Picture grids are still available as a style.",
  "files": [
   "VLK Username Logger.bat",
   "fortnite.py",

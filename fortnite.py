@@ -185,6 +185,8 @@ def _shop_entry(e):
         "colors": [colors.get(k) for k in ("color1", "color2", "color3") if colors.get(k)],
         "outDate": e.get("outDate"),
         "inDate": e.get("inDate"),
+        "thumb": images.get("smallIcon") or images.get("icon") or track.get("albumArt")
+                 or ((car.get("images") or {}).get("small")) or ((inst.get("images") or {}).get("small")) or render or "",
         "count": len(items) or 1,
         "video": next((i.get("showcaseVideo") for i in items if i.get("showcaseVideo")), None),
         "big": render or images.get("featured") or images.get("icon") or bundle.get("image") or "",
