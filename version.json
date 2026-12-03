@@ -1,6 +1,6 @@
 {
- "version": "2.1.0",
- "notes": "Kuromi's UL: gothic restyle (blackletter titles, velvet panels, arched reel, lace sidebar, twinkling stars and bats), custom window icon support, sharper icons, safer settings saving, Player Stats fix.",
+ "version": "2.2.0",
+ "notes": "Red and black theme with a turning pentagram circle, rising embers and a faint pentagram backdrop; clearer reel text and tile letters; plain button and status wording.",
  "files": [
   "ui.html",
   "vlk_app.py",

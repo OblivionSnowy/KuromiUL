@@ -991,6 +991,130 @@
   @keyframes candle { 0%, 100% { text-shadow: 0 0 24px rgba(255,110,180,.45); } 30% { text-shadow: 0 0 34px rgba(255,110,180,.75); } 55% { text-shadow: 0 0 18px rgba(255,110,180,.35); } 80% { text-shadow: 0 0 30px rgba(255,110,180,.65); } }
   @keyframes veil { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
   @media (max-width: 900px) { .app::before { left: 68px; } }
+
+  /* =====================================================================
+     OCCULT: blood red + black altar, Kuromi pink as the highlight,
+     a turning pentagram circle, candles and rising embers.
+     ===================================================================== */
+  :root, :root[data-platform] {
+    --void: #080507;
+    --velvet: #140a0e;
+    --velvet-2: #1d0d13;
+    --plum: #2e1019;
+    --blood: #c4123a;
+    --ember: #ff3b5c;
+    --rose: #ff4f8b;
+    --blush: #ffc2d6;
+    --candle: #ffcf7a;
+    --lavender: #ff8fb8;
+    --bone: #f5e7ea;
+    --bg: var(--void);
+    --side: #0b0608;
+    --surface: var(--velvet);
+    --surface-2: var(--velvet-2);
+    --surface-3: var(--plum);
+    --border: rgba(255, 59, 92, .18);
+    --border-hi: rgba(255, 59, 92, .45);
+    --text: var(--bone);
+    --text-2: #dcc3c9;
+    --muted: #9c7f87;
+    --accent: #ff3b5c;
+    --accent-hi: #ff7f98;
+    --accent-grad: linear-gradient(135deg, #ff3b5c, #ff4f8b);
+  }
+  body { background:
+    radial-gradient(900px 520px at 70% -10%, rgba(196, 18, 58, .16), transparent 60%),
+    radial-gradient(800px 460px at 15% 110%, rgba(255, 79, 139, .08), transparent 60%), var(--void); }
+  #night .bat { display: none; }
+  #night .star { background: #ff9aae; }
+  #night .ember { position: absolute; bottom: -10px; width: 3px; height: 3px; border-radius: 50%;
+    background: var(--candle); box-shadow: 0 0 6px 1px rgba(255, 120, 60, .8);
+    animation: emberRise var(--d, 14s) linear infinite; animation-delay: var(--dl, 0s); opacity: 0; }
+  #night .watermark { position: absolute; width: 760px; height: 760px; right: -180px; top: 50%; margin-top: -380px;
+    opacity: .05; animation: turn 240s linear infinite; }
+  #night .watermark * { fill: none; stroke: var(--ember); stroke-width: 1.2; }
+
+  .app::before { background: radial-gradient(circle at 0 50%, #0b0608 5.5px, rgba(255,59,92,.45) 6px, transparent 7px) 0 0 / 12px 16px repeat-y; }
+  .brand::after { box-shadow: -5px 3px 0 0 var(--blush); }
+  .brand b, .pagehead h1, .section-title, .card h2, .player h3, .prof h3, .news h3, .modal h3 { color: var(--blush); }
+  .pagehead h1 { text-shadow: 0 0 22px rgba(255, 59, 92, .55), 0 0 2px rgba(255, 194, 214, .6); }
+  .nav-label { color: var(--ember); }
+  .glider { background: linear-gradient(90deg, rgba(255,59,92,.22), rgba(255,79,139,.05) 70%, transparent); border-color: rgba(255,59,92,.35); box-shadow: 0 0 26px -6px rgba(255,59,92,.6); }
+  .glider::before { background: var(--ember); box-shadow: 0 0 10px var(--ember); }
+  .platforms .thumb, :root:not([data-platform="roblox"]) .platforms .thumb, .seg .thumb, .chip.active, .btn.accent, .update-banner, .wish-chip.live {
+    background: linear-gradient(135deg, #e01e48, #ff4f8b); box-shadow: 0 0 16px -2px rgba(255,59,92,.6); }
+  .switch input:checked + .track { background: var(--ember); box-shadow: 0 0 12px rgba(255,59,92,.6); }
+  .card { background: linear-gradient(180deg, rgba(32,12,18,.94), rgba(16,8,11,.96));
+    box-shadow: inset 0 0 0 5px rgba(8,5,7,.6), inset 0 0 0 6px rgba(255,59,92,.10), 0 24px 50px -30px #000; }
+  .card:hover { box-shadow: inset 0 0 0 5px rgba(8,5,7,.6), inset 0 0 0 6px rgba(255,59,92,.18), 0 0 34px -12px rgba(255,59,92,.45), 0 24px 50px -30px #000; }
+  .card::before { content: "✦"; color: rgba(255,59,92,.5); font-size: 11px; }
+  .card:hover::before { color: var(--ember); transform: rotate(90deg); }
+  .card::after { background: radial-gradient(380px circle at var(--mx, 50%) var(--my, -200px), rgba(255,59,92,.08), transparent 60%); }
+  .play, :root[data-platform] .play, :root[data-platform="fortnite"] .play {
+    background: radial-gradient(120% 140% at 50% 0%, #ff4f6e 0%, #c4123a 55%, #6d0a22 100%); border-color: rgba(255,194,214,.45);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 0 0 4px rgba(255,59,92,.12), 0 12px 44px -8px rgba(255,40,80,.75); }
+  .play:hover, :root[data-platform] .play:hover { box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 0 0 7px rgba(255,59,92,.16), 0 14px 56px -6px rgba(255,40,80,.9); }
+  .play.running, :root[data-platform] .play.running { background: var(--velvet-2); }
+  .progress i { background: linear-gradient(90deg, var(--blood), var(--ember), var(--candle)); box-shadow: 0 0 14px var(--ember); }
+  .stat::after { background: linear-gradient(90deg, transparent, var(--ember), transparent); }
+  .stat.green b, .bigstat.hl b { color: var(--blush); -webkit-text-fill-color: var(--blush); text-shadow: 0 0 16px rgba(255,59,92,.6); }
+  .tag.og { background: linear-gradient(90deg, var(--candle), #ff9a5c); color: #3a0d12; }
+  .tag.epic { background: rgba(255,79,139,.16); color: #ffb0cb; border-color: rgba(255,79,139,.4); }
+  .tag.rare { background: rgba(255,59,92,.14); color: var(--accent-hi); border-color: rgba(255,59,92,.35); }
+  .tile.rt-og { border-color: rgba(255,207,122,.7); box-shadow: 0 0 28px -6px rgba(255,170,90,.75); }
+  .tile:hover { box-shadow: 0 0 30px -8px rgba(255,59,92,.6); }
+  .tile.rt-epic { border-color: rgba(255,79,139,.5); }
+  .offer:hover { box-shadow: 0 0 30px -8px rgba(255,59,92,.65); }
+  .verdict { box-shadow: 0 0 30px -14px var(--ember); }
+  .toast { box-shadow: 0 0 30px -10px var(--ember), 0 20px 40px -20px #000; }
+  .modal { border-color: var(--ember); box-shadow: 0 0 0 6px rgba(255,59,92,.08), 0 0 70px -10px var(--ember); }
+  .modal .big { text-shadow: 0 0 22px var(--ember); }
+
+  /* ---- the ritual circle (reel) ---- */
+  .reel { overflow: hidden; min-height: 250px; padding-top: 34px;
+    background: radial-gradient(60% 70% at 50% 55%, rgba(196,18,58,.20), transparent 70%), linear-gradient(180deg, rgba(30,10,16,.96), rgba(12,6,9,.98)); }
+  .reel > :not(.sigil):not(.candle) { position: relative; z-index: 2; }
+  .sigil { position: absolute; left: 50%; top: 54%; width: 330px; height: 330px; margin: -165px 0 0 -165px; z-index: 0;
+    opacity: .38; filter: drop-shadow(0 0 6px rgba(255,59,92,.6)); transition: opacity .8s, filter .8s; pointer-events: none; }
+  .sigil .spin { transform-origin: 100px 100px; animation: turn 80s linear infinite; }
+  .sigil .spin-rev { transform-origin: 100px 100px; animation: turn 120s linear infinite reverse; }
+  .sigil circle, .sigil path { fill: none; stroke: var(--ember); stroke-width: .9; }
+  .sigil .star { stroke-width: 1.3; stroke-linejoin: miter; }
+  .sigil text { fill: var(--blush); font-family: "Grenze Gotisch", serif; font-size: 9.5px; letter-spacing: 1.6px; opacity: .85; }
+  .reel.on .sigil { opacity: .75; filter: drop-shadow(0 0 12px rgba(255,59,92,.95)); }
+  .reel.on .sigil .spin { animation-duration: 9s; }
+  .reel.on .sigil .spin-rev { animation-duration: 14s; }
+  .reel.flash .sigil { animation: ritualFlash .9s ease-out; }
+  .reel-name { color: var(--bone); -webkit-text-fill-color: var(--bone); text-shadow: 0 0 22px rgba(255,59,92,.6), 0 0 2px #fff; }
+  .reel.on .reel-name { animation: candleRed 2.4s ease-in-out infinite; }
+  .reel-name.hit { text-shadow: 0 0 30px var(--ember), 0 0 70px rgba(255,59,92,.7); }
+  .reel-meta b { color: var(--blush); }
+  .spark i { background: rgba(255,59,92,.4); }
+  .spark i.hit { background: var(--candle); box-shadow: 0 0 8px var(--candle); }
+  .candle { position: absolute; bottom: 16px; width: 12px; height: 46px; border-radius: 3px 3px 2px 2px; z-index: 1;
+    background: linear-gradient(90deg, #d9c6b8, #f5ece4 45%, #bfa898); box-shadow: inset 0 -6px 8px rgba(0,0,0,.25); }
+  .candle.l { left: 26px; } .candle.r { right: 26px; height: 38px; }
+  .candle::before { content: ""; position: absolute; left: 50%; top: -18px; width: 10px; height: 18px; margin-left: -5px;
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    background: radial-gradient(circle at 50% 75%, #fff6d6 0 18%, var(--candle) 40%, #ff7a2e 70%, transparent 72%);
+    box-shadow: 0 0 18px 6px rgba(255, 140, 60, .45); transform-origin: 50% 100%; animation: flame 1.6s ease-in-out infinite; }
+  .candle.r::before { animation-duration: 1.9s; animation-delay: -.6s; }
+  .candle::after { content: ""; position: absolute; left: 50%; top: -3px; width: 1.5px; height: 5px; margin-left: -.75px; background: #2a1a10; }
+
+
+  /* ---- readability fixes ---- */
+  .sigil { opacity: .26; }
+  .reel.on .sigil { opacity: .55; }
+  .card.reel::after { opacity: 1; background: radial-gradient(46% 42% at 50% 58%, rgba(8,5,7,.88), rgba(8,5,7,.55) 55%, transparent 80%); }
+  .reel-top { position: relative; z-index: 2; }
+  .reel-meta { gap: 22px; }
+  .art, .mini { font-family: var(--serif); font-weight: 700; }
+  .art { font-size: 38px; }
+  @keyframes turn { to { transform: rotate(360deg); } }
+  @keyframes emberRise { 0% { transform: translate(0, 0); opacity: 0; } 10% { opacity: .9; } 100% { transform: translate(var(--dx, 30px), -105vh); opacity: 0; } }
+  @keyframes flame { 0%, 100% { transform: scale(1, 1) rotate(-2deg); opacity: .95; } 25% { transform: scale(.92, 1.1) rotate(2deg); } 50% { transform: scale(1.05, .94) rotate(-1deg); opacity: .85; } 75% { transform: scale(.96, 1.06) rotate(1.5deg); } }
+  @keyframes candleRed { 0%, 100% { text-shadow: 0 0 22px rgba(255,59,92,.6); } 35% { text-shadow: 0 0 34px rgba(255,59,92,.95); } 60% { text-shadow: 0 0 16px rgba(255,59,92,.45); } }
+  @keyframes ritualFlash { 0% { opacity: 1; filter: drop-shadow(0 0 30px #fff) brightness(2); } 100% { opacity: .75; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
 </style>
 </head>
@@ -1126,8 +1250,12 @@
 
           <div class="stack">
             <div class="card reel" id="reel">
-              <div class="reel-top"><span class="live"><i></i><span id="reelState">Ready when you are</span></span><span id="reelPlat">ROBLOX</span></div>
-              <div class="reel-window"><div class="reel-name" id="reelName">no names yet</div></div>
+              <svg class="sigil" viewBox="0 0 200 200" aria-hidden="true">
+                <g class="spin-rev"><circle cx="100" cy="100" r="97"/><circle cx="100" cy="100" r="90"/></g>
+                <g class="spin"><path class="star" d="M100 20 L147.02 164.72 L23.92 75.28 L176.08 75.28 L52.98 164.72 Z"/><circle cx="100" cy="100" r="80"/></g>
+              </svg>
+              <div class="reel-top"><span class="live"><i></i><span id="reelState">Ready</span></span><span id="reelPlat">ROBLOX</span></div>
+              <div class="reel-window"><div class="reel-name" id="reelName">Press start</div></div>
               <div class="reel-meta"><span><b id="reelSpeed">0</b> checks/min</span><span><b id="reelFound">0</b> found this run</span><div class="spark" id="spark"></div></div>
             </div>
             <div class="stats">
@@ -1432,8 +1560,8 @@ const PLATFORM = {
 };
 const plat = p => PLATFORM[p] || PLATFORM.roblox;
 const platTag = p => `<span class="tag ${plat(p).tag}">${plat(p).short}</span>`;
-const GRADS = [["#ff6fb5", "#a970ff"], ["#2c2337", "#ff8fc7"], ["#9b6bff", "#ff5fa2"], ["#1f1a26", "#9b6bff"],
-  ["#ff8fc7", "#ffc2e2"], ["#3a2b4a", "#ff6fb5"], ["#a970ff", "#ffb3d9"], ["#ff5fa2", "#7a3cff"]];
+const GRADS = [["#c4123a", "#ff4f8b"], ["#2e1019", "#ff3b5c"], ["#6d0a22", "#ff7f98"], ["#1a0a10", "#c4123a"],
+  ["#ff4f8b", "#ffc2d6"], ["#3a0d18", "#ff4f8b"], ["#ff3b5c", "#ffcf7a"], ["#8a0f2e", "#ff9aae"]];
 function grad(name) {
   let h = 0;
   for (const c of name.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0;
@@ -2200,7 +2328,7 @@ document.fonts.ready.then(moveGlider);
 moveGlider();
 
 // confetti when a name is found
-const CONFETTI = ["#ff6eb4", "#ffc4e0", "#b993ff", "#ffffff", "#ff9ccf"];
+const CONFETTI = ["#ff3b5c", "#ffcf7a", "#ff4f8b", "#ffffff", "#ff9a5c"];
 function burst(el, n = 18) {
   for (let i = 0; i < n; i++) {
     const p = document.createElement("i");
@@ -2234,6 +2362,7 @@ function pushBar(hit) {
   $("spark").innerHTML = reel.bars.map((h, i) => `<i class="${h ? "hit" : ""}" style="height:${h ? 100 : 25 + ((i * 37) % 45)}%"></i>`).join("");
 }
 function reelHit(name) {
+  const r = $("reel"); r.classList.remove("flash"); void r.offsetWidth; r.classList.add("flash");
   reel.found++;
   $("reelFound").textContent = reel.found;
   reelShow(name, "hit");
@@ -2253,7 +2382,7 @@ const _setStart = setStart;
 setStart = running => {
   _setStart(running);
   $("reel").classList.toggle("on", running);
-  $("reelState").textContent = running ? "Checking live" : "Ready when you are";
+  $("reelState").textContent = running ? "Checking" : "Ready";
   if (running) { reel.found = 0; $("reelFound").textContent = "0"; }
 };
 const _setPlatform = setPlatform;
@@ -2513,6 +2642,9 @@ fillSettingsUI = () => {
     html += `<i class="star" style="left:${Math.random() * 100}%;top:${Math.random() * 100}%;--d:${3 + Math.random() * 5}s;--dl:${-Math.random() * 6}s;${Math.random() < .2 ? "width:3px;height:3px;" : ""}"></i>`;
   for (let i = 0; i < 5; i++)
     html += `<div class="bat" style="top:${8 + Math.random() * 70}%;--d:${34 + Math.random() * 30}s;--dl:${-Math.random() * 60}s;width:${22 + Math.random() * 22}px">${bat}</div>`;
+  for (let i = 0; i < 26; i++)
+    html += `<i class="ember" style="left:${Math.random() * 100}%;--d:${10 + Math.random() * 14}s;--dl:${-Math.random() * 24}s;--dx:${Math.random() * 80 - 40}px"></i>`;
+  html += '<svg class="watermark" viewBox="0 0 200 200"><circle cx="100" cy="100" r="97"/><circle cx="100" cy="100" r="82"/><path d="M100 20 L147.02 164.72 L23.92 75.28 L176.08 75.28 L52.98 164.72 Z"/></svg>';
   night.innerHTML = html;
 })();
 </script>
