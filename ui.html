@@ -1407,7 +1407,10 @@
   @media (max-width: 900px) { .cos-detail { grid-template-columns: 1fr; } .hstats { grid-template-columns: 1fr 1fr; } }
 
   /* ---- item preview: a 3D showcase video, or a drag-to-turn render ---- */
-  .offer { cursor: pointer; }
+  .offer { cursor: default; }
+  .offer:has(.vid-badge) { cursor: pointer; }
+  .vid-badge { position: absolute; left: 7px; bottom: 44px; z-index: 3; padding: 2px 6px; border-radius: 4px; background: rgba(0,0,0,.65); color: #fff; font-size: 10.5px; font-weight: 700; letter-spacing: .03em; }
+  .pv-stage { cursor: default; }
   .pv-bg { position: fixed; inset: 0; z-index: 65; display: none; place-items: center; background: rgba(6, 3, 5, .78); }
   .pv-bg.show { display: grid; animation: fadeIn .15s ease both; }
   .pv { width: min(760px, 92vw); background: var(--surface); border: 1px solid var(--border-hi); border-radius: 12px; overflow: hidden; box-shadow: 0 30px 70px -20px #000; animation: pop .25s ease both; }
@@ -1778,7 +1781,6 @@
 <div class="toasts" id="toasts"></div>
 <div class="pv-bg" id="pvBg"><div class="pv" role="dialog" aria-label="Item preview">
   <div class="pv-head"><div><b id="pvName"></b> <span id="pvType"></span></div><button class="icon-btn" id="pvClose" title="Close (Esc)"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
-  <div class="pv-tabs"><button id="pvTab3d">3D showcase</button><button id="pvTabModel">Turn it yourself</button></div>
   <div class="pv-stage" id="pvStage"></div>
   <div class="pv-foot" id="pvFoot"></div>
 </div></div>
@@ -2485,6 +2487,7 @@ function offerCard(o, i) {
   return `<div class="offer ${wished ? "wished" : ""}" data-name="${esc(o.name)}" style="animation-delay:${Math.min(i, 24) * 18}ms" title="${esc(o.name)}">
     <button class="cartbtn ${inCart(o.name) ? "on" : ""}" data-cart="${esc(o.name)}" data-price="${o.price}" title="${inCart(o.name) ? "Remove from" : "Add to"} cart">${inCart(o.name) ? "✓" : "+"}</button>
     <button class="heart ${wished ? "on" : ""}" data-wish="${esc(o.name)}" title="${wished ? "Remove from" : "Add to"} wishlist"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg></button>
+    ${o.video ? `<span class="vid-badge" title="Click for a 3D preview">3D</span>` : ""}
     <div class="pic" style="${bg}">${o.image ? `<img src="${esc(o.image)}" loading="lazy" alt="">` : ""}
       <div class="price">${shopData.vbuckIcon ? `<img src="${esc(shopData.vbuckIcon)}" alt="">` : ""}${o.price.toLocaleString()}${o.regular > o.price ? `<s>${o.regular.toLocaleString()}</s>` : ""}</div>
       <div class="info"><b>${esc(o.name)}</b><small>${esc(o.type)}${o.count > 1 ? ` · ${o.count} items` : ""}</small></div>
@@ -2993,14 +2996,14 @@ function showCosmetic(i) {
           : `<div class="hint" style="margin:0">This item has never been sold on its own in the Item Shop (it may come from a Battle Pass, event or bundle).</div>`}
         <div class="row" style="margin-top:14px">
           <button class="btn ${wished ? "" : "accent"}" id="cosWish">${wished ? "Remove from wishlist" : "Add to wishlist"}</button>
-          <button class="btn" id="cosPreview">${c.video ? "3D preview" : "Preview"}</button>
+          ${c.video ? `<button class="btn" id="cosPreview">3D preview</button>` : ""}
           <button class="btn" id="cosCopy">Copy name</button>
         </div>
       </div>
     </div>`;
   $("cosWish").onclick = () => { toggleWish(c.name); showCosmetic(i); };
   $("cosCopy").onclick = () => copy(c.name);
-  $("cosPreview").onclick = () => openPreview({ name: c.name, type: c.type, image: c.big || c.image, video: c.video, rarity: c.rarity });
+  if ($("cosPreview")) $("cosPreview").onclick = () => openPreview({ name: c.name, type: c.type, image: c.big || c.image, video: c.video, rarity: c.rarity });
   $("cosDetail").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 $("cosBtn").onclick = searchCosmetics;
@@ -3075,52 +3078,23 @@ async function checkGroup() {
 $("groupBtn").onclick = checkGroup;
 $("groupName").onkeydown = e => { if (e.key === "Enter") checkGroup(); };
 
-// ================= item preview =================
-let pvItem = null, pvSpin = null;
+// ================= item preview (3D showcase video) =================
+let pvItem = null;
 function openPreview(item) {
+  if (!item.video) return toast("There's no 3D preview video for this item", true);
   pvItem = item;
   $("pvName").textContent = item.name;
   $("pvType").textContent = item.type || "";
-  $("pvTab3d").disabled = !item.video;
+  const id = encodeURIComponent(item.video);
+  $("pvStage").className = "pv-stage " + rarityBg(item.rarity || "other");
+  $("pvStage").innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=1&modestbranding=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="3D preview"></iframe>`;
+  $("pvFoot").textContent = "A 3D showcase video of this item (from YouTube).";
   $("pvBg").classList.add("show");
-  showPreviewTab(item.video ? "3d" : "model");
 }
 function closePreview() {
   $("pvBg").classList.remove("show");
   $("pvStage").innerHTML = ""; // stops the video
-  cancelAnimationFrame(pvSpin);
 }
-function showPreviewTab(tab) {
-  cancelAnimationFrame(pvSpin);
-  $("pvTab3d").classList.toggle("active", tab === "3d");
-  $("pvTabModel").classList.toggle("active", tab === "model");
-  const stage = $("pvStage");
-  stage.className = "pv-stage " + rarityBg(pvItem.rarity || "other");
-  if (tab === "3d") {
-    const id = encodeURIComponent(pvItem.video);
-    stage.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=1&modestbranding=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="3D showcase"></iframe>`;
-    $("pvFoot").textContent = "A 3D showcase video of this item (from YouTube).";
-    return;
-  }
-  stage.innerHTML = `<div class="pv-floor"></div><div class="pv-model" id="pvModel">${pvItem.image ? `<img src="${esc(pvItem.image)}" alt="">` : ""}</div>`;
-  $("pvFoot").textContent = pvItem.video
-    ? "Drag to turn the item. Switch to 3D showcase to see it fully in motion."
-    : "Drag to turn the item. There's no 3D showcase video for this one.";
-  // gentle idle sway until you grab it, then follow the mouse and spring back
-  const model = $("pvModel");
-  let rx = 0, ry = 0, dragging = false, sx = 0, sy = 0, t0 = performance.now();
-  const set = () => { model.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`; };
-  const idle = now => {
-    if (!dragging && !document.documentElement.classList.contains("calm")) { ry = Math.sin((now - t0) / 1400) * 14; rx = Math.sin((now - t0) / 2300) * 3; set(); }
-    pvSpin = requestAnimationFrame(idle);
-  };
-  pvSpin = requestAnimationFrame(idle);
-  stage.onpointerdown = e => { dragging = true; sx = e.clientX - ry * 4; sy = e.clientY + rx * 4; model.classList.add("dragging"); stage.setPointerCapture(e.pointerId); };
-  stage.onpointermove = e => { if (!dragging) return; ry = Math.max(-60, Math.min(60, (e.clientX - sx) / 4)); rx = Math.max(-18, Math.min(18, -(e.clientY - sy) / 4)); set(); };
-  stage.onpointerup = stage.onpointercancel = () => { dragging = false; model.classList.remove("dragging"); t0 = performance.now() - Math.asin(Math.max(-1, Math.min(1, ry / 14))) * 1400; };
-}
-$("pvTab3d").onclick = () => pvItem?.video && showPreviewTab("3d");
-$("pvTabModel").onclick = () => pvItem && showPreviewTab("model");
 $("pvClose").onclick = closePreview;
 $("pvBg").onclick = e => { if (e.target === $("pvBg")) closePreview(); };
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("pvBg").classList.contains("show")) closePreview(); });
@@ -3130,7 +3104,7 @@ $("shopBody").addEventListener("click", e => {
   const card = e.target.closest(".offer");
   if (!card || !shopData) return;
   const o = shopData.entries.find(x => x.name === card.dataset.name);
-  if (o) openPreview({ name: o.name, type: o.type, image: o.big || o.image, video: o.video, rarity: o.rarity });
+  if (o?.video) openPreview({ name: o.name, type: o.type, image: o.big || o.image, video: o.video, rarity: o.rarity });
 });
 </script>
 </body>

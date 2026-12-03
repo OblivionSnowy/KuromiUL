@@ -1,6 +1,6 @@
 {
- "version": "2.5.0",
- "notes": "Item preview: click any Item Shop item (or Preview in Cosmetics) to watch its 3D showcase video or drag to turn it.",
+ "version": "2.5.1",
+ "notes": "Item previews are now video-only: shop items with a 3D showcase show a 3D badge; the drag-to-turn view is gone.",
  "files": [
   "ui.html",
   "vlk_app.py",
