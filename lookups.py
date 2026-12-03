@@ -137,3 +137,17 @@ def roblox_profile(name):
         "badges": [{"name": b.get("name", ""), "icon": badge_icons.get(b["id"])} for b in badges],
         "history": r["history"],
     }
+
+
+# ---------------------------------------------------------------- Roblox group names
+def check_group(name):
+    """Is a Roblox group (community) name taken? Exact match, ignoring case."""
+    name = name.strip()
+    if not 2 <= len(name) <= 50:
+        return {"error": "Group names are 2 to 50 characters"}
+    found = _json("https://groups.roblox.com/v1/groups/search/lookup?" + urllib.parse.urlencode({"groupName": name}))
+    for g in found.get("data", []):
+        if g.get("name", "").strip().lower() == name.lower():
+            return {"taken": True, "group": {"id": g["id"], "name": g["name"], "members": g.get("memberCount", 0),
+                                              "verified": g.get("hasVerifiedBadge", False)}}
+    return {"taken": False}

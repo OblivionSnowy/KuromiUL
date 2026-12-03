@@ -197,6 +197,13 @@ class Handler(BaseHTTPRequestHandler):
                     self.reply(lookups.roblox_profile(q.get("name", "").strip()))
                 except (OSError, ValueError, KeyError) as e:
                     self.reply({"error": f"Roblox didn't answer ({e})"})
+            elif path == "/api/rbx/group":
+                try:
+                    self.reply(lookups.check_group(q.get("name", "")))
+                except (OSError, ValueError, KeyError) as e:
+                    self.reply({"error": f"Roblox didn't answer ({e})"})
+            elif path == "/api/fn/cosmetics":
+                self.reply(fortnite.cosmetics(q.get("q", "")))
             elif path == "/api/version":
                 self.reply({"version": updater.current_version()})
             elif path == "/api/update/check":
@@ -207,11 +214,6 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(fortnite.shop())
             elif path == "/api/fn/news":
                 self.reply(fortnite.news(self.fn_key()))
-            elif path == "/api/fn/stats":
-                try:
-                    self.reply(fortnite.stats(q.get("name", "").strip(), q.get("type", "epic"), self.fn_key()))
-                except (ValueError, KeyError, TypeError, AttributeError, IndexError) as e:
-                    self.reply({"error": f"Stats came back in a shape the app didn't expect ({type(e).__name__}: {e})"})
             elif path == "/api/fn/provider":
                 self.reply({"provider": fortnite.provider(self.fn_key())})
             elif path in ("/api/saved", "/api/watch"):

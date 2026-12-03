@@ -1,6 +1,6 @@
 {
- "version": "2.3.0",
- "notes": "Cleaner, app-like look: flat panels, quiet borders, solid red buttons, no glows. Sidebar highlight always on the right page at any app size; buttons line up with their input boxes.",
+ "version": "2.4.0",
+ "notes": "New Cosmetics page with Item Shop history, V-Bucks cart in the Item Shop, Roblox group name check. Player Stats removed.",
  "files": [
   "ui.html",
   "vlk_app.py",

@@ -217,83 +217,48 @@ def news(key):
     return out
 
 
-# ---------------------------------------------------------------- stats
-MODES = ("overall", "solo", "duo", "squad")
+# ---------------------------------------------------------------- cosmetics + shop history
+def _history_stats(dates):
+    days = sorted({d[:10] for d in dates if isinstance(d, str)})
+    if not days:
+        return {"times": 0, "first": None, "last": None, "avgGap": None, "recent": []}
+    from datetime import date
+    ds = [date.fromisoformat(d) for d in days]
+    gaps = [(b - a).days for a, b in zip(ds, ds[1:]) if (b - a).days > 1]  # back-to-back days are one appearance
+    return {"times": 1 + len(gaps), "first": days[0], "last": days[-1],
+            "avgGap": round(sum(gaps) / len(gaps)) if gaps else None, "recent": days[-40:]}
 
 
-def _empty_mode():
-    return {"wins": 0, "kills": 0, "matches": 0, "minutes": 0, "top10": 0, "top25": 0}
+def cosmetics(query):
+    """Search every Battle Royale cosmetic by name, with its Item Shop history."""
+    query = query.strip()[:40]
+    if len(query) < 2:
+        return {"items": []}
 
-
-def _finish(mode):
-    m = dict(mode)
-    deaths = max(1, m["matches"] - m["wins"])
-    m["kd"] = round(m["kills"] / deaths, 2) if m["matches"] else 0
-    m["winRate"] = round(m["wins"] / m["matches"] * 100, 2) if m["matches"] else 0
-    return m
-
-
-def stats(name, account_type, key):
-    """Normalised BR stats: {name, level, modes: {overall/solo/duo/squad: {...}}} or {error}."""
-    account_type = account_type if account_type in ("epic", "psn", "xbl") else "epic"
-    site = provider(key)
-    if not key:
-        return {"error": NO_KEY}
-    if not site:
-        return {"error": BAD_KEY}
-    if site == "fortnite-api.com":
-        status, body = _get(f"{FN_API}/v2/stats/br/v2?" + urllib.parse.urlencode(
-            {"name": name, "accountType": account_type}), {"Authorization": key})
-        if status == 403:
-            return {"error": f"{name} has made their stats private"}
+    def fetch():
+        status, body = _get(f"{FN_API}/v2/cosmetics/br/search/all?" + urllib.parse.urlencode(
+            {"name": query, "matchMethod": "contains", "language": "en", "responseFlags": 4}))
         if status == 404:
-            return {"error": "No player found with that name" if "not exist" in _error_text(body)
-                    else f"{name} hasn't played any matches yet"}
+            return {"items": []}
         if status != 200:
-            return {"error": f"Stats unavailable (HTTP {status})"}
-        data = body.get("data") or {}
-        all_ = (data.get("stats") or {}).get("all") or {}
-        modes = {}
-        for mode in MODES:
-            s = all_.get(mode) or {}
-            modes[mode] = _finish({"wins": s.get("wins", 0), "kills": s.get("kills", 0),
-                                   "matches": s.get("matches", 0), "minutes": s.get("minutesPlayed", 0),
-                                   "top10": s.get("top10", 0) or s.get("top5", 0) or s.get("top3", 0),
-                                   "top25": s.get("top25", 0) or s.get("top12", 0) or s.get("top6", 0)})
-        return {"name": (data.get("account") or {}).get("name", name),
-                "level": (data.get("battlePass") or {}).get("level"), "modes": modes}
-
-    # api-fortnite.com: name -> account id -> raw Epic stats, summed per mode
-    path = ("/api/v1/account/displayName/" if account_type == "epic"
-            else f"/api/v1/account/external/{account_type}/displayName/")
-    status, acc = _get(API_FN + path + urllib.parse.quote(name), {"x-api-key": key})
-    if status == 404:
-        return {"error": "No player found with that name"}
-    if status != 200:
-        return {"error": f"Lookup failed (HTTP {status})"}
-    acc = acc[0] if isinstance(acc, list) and acc else acc
-    account_id = acc.get("id") or acc.get("accountId")
-    if not account_id:
-        return {"error": "Lookup returned no account id"}
-    status, body = _get(f"{API_FN}/api/v2/stats/{account_id}", {"x-api-key": key})
-    if status == 403:
-        return {"error": f"{name} has made their stats private"}
-    if status != 200:
-        return {"error": f"Stats unavailable (HTTP {status})"}
-    raw = body.get("stats", body) if isinstance(body, dict) else {}
-    modes = {m: _empty_mode() for m in MODES}
-    stat_map = {"placetop1": "wins", "kills": "kills", "matchesplayed": "matches", "minutesplayed": "minutes",
-                "placetop10": "top10", "placetop5": "top10", "placetop3": "top10",
-                "placetop25": "top25", "placetop12": "top25", "placetop6": "top25"}
-    for k, v in raw.items():
-        m = re.fullmatch(r"br_([a-z0-9]+)_[a-z]+_m0_playlist_(\w+)", k)
-        if not m or m.group(1) not in stat_map or not isinstance(v, (int, float)):
-            continue
-        playlist = m.group(2)
-        mode = "solo" if "solo" in playlist else "duo" if "duo" in playlist else (
-            "squad" if "squad" in playlist or "trio" in playlist else None)
-        for target in ("overall", mode):
-            if target:
-                modes[target][stat_map[m.group(1)]] += v
-    # level needs a paid api-fortnite.com plan ("Insufficient plan" on free), so it isn't requested
-    return {"name": acc.get("displayName", name), "level": None, "modes": {m: _finish(v) for m, v in modes.items()}}
+            raise OSError(f"Cosmetics unavailable (HTTP {status})")
+        items = []
+        for c in (body.get("data") or [])[:80]:
+            images = c.get("images") or {}
+            items.append({
+                "id": c.get("id"), "name": c.get("name", ""), "description": c.get("description", ""),
+                "type": (c.get("type") or {}).get("displayValue", ""),
+                "rarity": (c.get("rarity") or {}).get("value", "common"),
+                "rarityName": (c.get("rarity") or {}).get("displayValue", ""),
+                "series": (c.get("series") or {}).get("value"),
+                "set": (c.get("set") or {}).get("value"),
+                "intro": (c.get("introduction") or {}).get("text"),
+                "image": images.get("icon") or images.get("smallIcon") or "",
+                "big": images.get("featured") or images.get("icon") or "",
+                "added": c.get("added"),
+                "history": _history_stats(c.get("shopHistory") or []),
+            })
+        # most recently seen in the shop first, never-sold items last
+        items.sort(key=lambda x: x["history"]["last"] or "", reverse=True)
+        return {"items": items}
+    return _cached("cos:" + query.lower(), 600, fetch)

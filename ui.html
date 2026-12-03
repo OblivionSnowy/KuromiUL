@@ -1364,6 +1364,47 @@
   .side .nav button.active { background: rgba(255,255,255,.07); color: var(--text); }
   .side .nav button.active::before { display: block; content: ""; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3px;
     border-radius: 0 3px 3px 0; background: var(--accent); box-shadow: none; animation: barIn .25s ease; }
+
+  /* ---- cosmetics, shop history, cart, group check ---- */
+  .cos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
+  .cos { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; cursor: pointer; text-align: left; padding: 0; color: var(--text); transition: border-color .15s; }
+  .cos:hover, .cos.sel { border-color: var(--border-hi); }
+  .cos.sel { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .cos .pic { aspect-ratio: 1; display: grid; place-items: center; }
+  .cos .pic img { width: 88%; height: 88%; object-fit: contain; }
+  .cos .meta2 { padding: 8px 10px 10px; border-top: 1px solid var(--border); }
+  .cos .meta2 b { display: block; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cos .meta2 span { font-size: 11.5px; color: var(--muted); }
+  .bg-legendary { background: radial-gradient(circle at 50% 35%, #c76b29, #5a2c10); }
+  .bg-epic { background: radial-gradient(circle at 50% 35%, #9d3bd6, #3e1458); }
+  .bg-rare { background: radial-gradient(circle at 50% 35%, #2f86d6, #123a63); }
+  .bg-uncommon { background: radial-gradient(circle at 50% 35%, #5aa624, #234210); }
+  .bg-common { background: radial-gradient(circle at 50% 35%, #6f6f6f, #2c2c2c); }
+  .bg-other { background: radial-gradient(circle at 50% 35%, #8a3456, #2a1019); }
+  .cos-detail { display: grid; grid-template-columns: 220px 1fr; gap: 18px; margin-top: 14px; }
+  .cos-detail .pic { border-radius: var(--r-lg); aspect-ratio: 1; display: grid; place-items: center; border: 1px solid var(--border); }
+  .cos-detail .pic img { width: 92%; height: 92%; object-fit: contain; }
+  .cos-detail h3 { font-size: 22px; font-weight: 700; margin-bottom: 2px; }
+  .cos-detail .sub { color: var(--muted); font-size: 12.5px; margin-bottom: 10px; }
+  .cos-detail .desc { color: var(--text-2); font-size: 13px; margin-bottom: 14px; }
+  .hstats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .hstats div { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r); padding: 10px; }
+  .hstats b { display: block; font-size: 17px; font-weight: 700; }
+  .hstats span { font-size: 11.5px; color: var(--muted); }
+  .runs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .runs span { font-size: 12px; padding: 3px 8px; border-radius: 5px; background: var(--surface-3); color: var(--text-2); }
+  .cartbtn { position: absolute; top: 7px; left: 40px; z-index: 3; width: 28px; height: 28px; border-radius: 50%; border: 0; cursor: pointer;
+    background: rgba(0,0,0,.6); color: #fff; font-size: 18px; line-height: 1; display: grid; place-items: center; opacity: 0; transition: opacity .15s; }
+  .offer:hover .cartbtn, .cartbtn.on { opacity: 1; }
+  .cartbtn.on { background: var(--accent); }
+  .cartbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--border); }
+  .cartbar .total { font-weight: 700; display: flex; align-items: center; gap: 5px; }
+  .cartbar .total img { width: 18px; height: 18px; }
+  .cartbar .packs { color: var(--muted); font-size: 12.5px; }
+  .cart-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px 0 10px; border-radius: 6px; background: var(--surface-3); font-size: 12px; font-weight: 600; }
+  .cart-chip button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 14px; }
+  .cartbar .spacer { flex: 1; }
+  @media (max-width: 900px) { .cos-detail { grid-template-columns: 1fr; } .hstats { grid-template-columns: 1fr 1fr; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
 </style>
 </head>
@@ -1402,7 +1443,7 @@
     <div class="nav-label">Fortnite</div>
     <nav class="nav">
       <button data-view="shop" title="Item Shop"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Item Shop</span></button>
-      <button data-view="stats" title="Player Stats"><svg viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/></svg><span>Player Stats</span></button>
+      <button data-view="cos" title="Cosmetics"><svg viewBox="0 0 24 24"><path d="M8 4l4 2 4-2 4 4-3 3v9H7v-9L4 8z"/></svg><span>Cosmetics</span></button>
       <button data-view="news" title="News &amp; Season"><svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5"/></svg><span>News &amp; Season</span></button>
     </nav>
 
@@ -1533,6 +1574,14 @@
               </div>
               <div class="result" id="singleResult"></div>
             </div>
+            <div class="card">
+              <h2><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20a6 6 0 0 1 12 0M14 20a4.5 4.5 0 0 1 7.5-3.4"/></svg>Roblox group name</h2>
+              <div class="row">
+                <input class="input" id="groupName" placeholder="group / community name" spellcheck="false">
+                <button class="btn accent" id="groupBtn">Check</button>
+              </div>
+              <div class="result" id="groupResult"></div>
+            </div>
           </div>
           <div class="stack">
             <div class="card">
@@ -1609,20 +1658,8 @@
           <button class="btn small" id="wishAdd"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg>Wishlist</button>
           <div class="chips" id="wishChips"></div>
         </div>
+        <div class="cartbar" id="cartBar"></div>
         <div id="shopBody"></div>
-      </section>
-
-      <!-- ================= STATS ================= -->
-      <section class="view" id="view-stats">
-        <div class="card" style="margin-bottom:16px">
-          <div class="row">
-            <input class="input" id="statsName" placeholder="player name" spellcheck="false">
-            <select id="statsType" style="width:150px"><option value="epic">Epic</option><option value="psn">PlayStation</option><option value="xbl">Xbox</option></select>
-            <button class="btn accent" id="statsBtn"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Search</button>
-          </div>
-          <div class="chips" id="recentStats" style="margin-top:10px"></div>
-        </div>
-        <div id="statsBody"></div>
       </section>
 
       <!-- ================= ROBLOX PROFILE ================= -->
@@ -1635,6 +1672,19 @@
           <div class="chips" id="rbxRecent" style="margin-top:10px"></div>
         </div>
         <div id="rbxBody"></div>
+      </section>
+
+      <!-- ================= COSMETICS ================= -->
+      <section class="view" id="view-cos">
+        <div class="card">
+          <div class="row">
+            <input class="input" id="cosQ" placeholder="search any skin, emote, pickaxe…" spellcheck="false">
+            <button class="btn accent" id="cosBtn">Search</button>
+          </div>
+          <div class="hint">Shows every item with that name and how often it has been in the Item Shop. Click an item for its full shop history.</div>
+        </div>
+        <div id="cosDetail"></div>
+        <div class="cos-grid" id="cosGrid"></div>
       </section>
 
       <!-- ================= NEWS ================= -->
@@ -1685,7 +1735,7 @@
               <h2>Fortnite API key</h2>
               <input class="input mono" id="fnKey" type="password" placeholder="paste your key" spellcheck="false">
               <div class="provider" id="providerLine"></div>
-              <div class="hint">A free key from <b>api-fortnite.com</b> or <b>dash.fortnite-api.com</b> works; the app figures out which. It powers Fortnite name checks, console names, player stats and (api-fortnite.com only) season dates. The Item Shop and news work without a key.</div>
+              <div class="hint">A free key from <b>api-fortnite.com</b> or <b>dash.fortnite-api.com</b> works; the app figures out which. It powers Fortnite name checks, console names and (api-fortnite.com only) season dates. The Item Shop and news work without a key.</div>
             </div>
             <div class="card">
               <h2>Discord alerts</h2>
@@ -1908,7 +1958,6 @@ const PAGES = {
   saved: ["Saved", "Every free name you've found"],
   sniper: ["Name Sniper", "Watch taken names and pounce when they free up"],
   shop: ["Item Shop", "Today's Fortnite Item Shop"],
-  stats: ["Player Stats", "Battle Royale stats for any player"],
   news: ["News & Season", "What's happening in Fortnite right now"],
   settings: ["Settings", "Keys, alerts and preferences"],
 };
@@ -1927,7 +1976,6 @@ function go(v) {
   if (v === "saved") renderSaved();
   if (v === "shop") loadShop();
   if (v === "news") loadNews();
-  if (v === "stats" && !$("statsBody").innerHTML) statsEmpty();
 }
 document.querySelectorAll(".nav button").forEach(b => b.onclick = () => go(b.dataset.view));
 
@@ -2407,6 +2455,7 @@ function offerCard(o, i) {
   const rClass = ["legendary", "epic", "rare", "uncommon", "common"].includes(o.rarity) ? o.rarity : "other";
   const wished = isWished(o.name);
   return `<div class="offer ${wished ? "wished" : ""}" style="animation-delay:${Math.min(i, 24) * 18}ms" title="${esc(o.name)}">
+    <button class="cartbtn ${inCart(o.name) ? "on" : ""}" data-cart="${esc(o.name)}" data-price="${o.price}" title="${inCart(o.name) ? "Remove from" : "Add to"} cart">${inCart(o.name) ? "✓" : "+"}</button>
     <button class="heart ${wished ? "on" : ""}" data-wish="${esc(o.name)}" title="${wished ? "Remove from" : "Add to"} wishlist"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg></button>
     <div class="pic" style="${bg}">${o.image ? `<img src="${esc(o.image)}" loading="lazy" alt="">` : ""}
       <div class="price">${shopData.vbuckIcon ? `<img src="${esc(shopData.vbuckIcon)}" alt="">` : ""}${o.price.toLocaleString()}${o.regular > o.price ? `<s>${o.regular.toLocaleString()}</s>` : ""}</div>
@@ -2434,52 +2483,6 @@ function renderShop() {
     `<div class="section-title">${esc(name)} <small>${list.length} item${list.length > 1 ? "s" : ""}</small></div>
      <div class="shop-grid">${list.map(offerCard).join("")}</div>`).join("");
 }
-
-// ================= player stats =================
-function statsEmpty(msg) {
-  $("statsBody").innerHTML = `<div class="card empty">${ICON.search}${msg || "Search a Fortnite player to see their Battle Royale stats."}</div>`;
-}
-function renderRecent() {
-  $("recentStats").innerHTML = settings.recent.map(n => `<button class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join("");
-}
-$("recentStats").onclick = e => { const c = e.target.closest(".chip"); if (c) { $("statsName").value = c.dataset.n; loadStats(); } };
-let statsData = null, statsMode = "overall";
-async function loadStats() {
-  const name = $("statsName").value.trim();
-  if (!name) return;
-  if (!settings.fnKey) return statsEmpty("Player stats need your free Fortnite API key. Add it in Settings.");
-  $("statsBody").innerHTML = `<div class="skel" style="height:96px;margin-bottom:16px"></div><div class="statgrid">${'<div class="skel" style="height:84px"></div>'.repeat(8)}</div>`;
-  const d = await api("/api/fn/stats?" + new URLSearchParams({ name, type: $("statsType").value })).catch(() => ({ error: "Lost connection to the app" }));
-  if (d.error) return statsEmpty(esc(d.error));
-  statsData = d;
-  settings.recent = [d.name, ...settings.recent.filter(n => n.toLowerCase() !== String(d.name).toLowerCase())].slice(0, 6);
-  saveSettings(); renderRecent();
-  renderStats();
-}
-function renderStats() {
-  const d = statsData, m = d.modes[statsMode];
-  $("statsBody").innerHTML = `
-    <div class="card" style="margin-bottom:16px">
-      <div class="player">
-        <div class="avatar">${initial(d.name)}</div>
-        <div><h3>${esc(d.name)}</h3><div class="hint" style="margin:4px 0 0">${Math.round(d.modes.overall.minutes / 60).toLocaleString()} hours played · ${d.modes.overall.matches.toLocaleString()} matches</div></div>
-        ${d.level != null ? `<div class="lvl"><b>${esc(d.level)}</b><span>LEVEL</span></div>` : ""}
-      </div>
-    </div>
-    <div class="seg" id="statSeg" style="max-width:420px">
-      <div class="thumb"></div>${["overall", "solo", "duo", "squad"].map(x => `<button data-m="${x}" class="${x === statsMode ? "active" : ""}">${x[0].toUpperCase() + x.slice(1)}</button>`).join("")}
-    </div>
-    <div class="statgrid">
-      ${[["Wins", m.wins, 0, "", true], ["Win rate", m.winRate, 1, "%", true], ["Kills", m.kills], ["K/D", m.kd, 2],
-         ["Matches", m.matches], ["Top 10", m.top10], ["Top 25", m.top25], ["Hours", m.minutes / 60, 0]]
-        .map(([label, v, dec, suf, hl], i) => `<div class="bigstat ${hl ? "hl" : ""}" style="animation-delay:${i * 40}ms"><b data-v="${+v || 0}" data-d="${dec || 0}" data-s="${suf || ""}">0</b><span>${label}</span></div>`).join("")}
-    </div>`;
-  document.querySelectorAll(".bigstat b").forEach(b => countUp(b, +b.dataset.v, +b.dataset.d, b.dataset.s));
-  placeThumb($("statSeg"));
-  $("statSeg").querySelectorAll("button").forEach(b => b.onclick = () => { statsMode = b.dataset.m; renderStats(); });
-}
-$("statsBtn").onclick = loadStats;
-$("statsName").onkeydown = e => { if (e.key === "Enter") loadStats(); };
 
 // ================= news + season =================
 let newsData = null;
@@ -2522,7 +2525,6 @@ api("/api/settings").then(s => {
 }).catch(() => {}).finally(() => {
   settingsLoaded = true;
   fillSettingsUI();
-  renderRecent();
   showProvider();
   setPlatform(settings.platform in PLATFORM ? settings.platform : "roblox", true);
 });
@@ -2898,6 +2900,150 @@ fillSettingsUI = () => {
   html += '<svg class="watermark" viewBox="0 0 200 200"><circle cx="100" cy="100" r="97"/><circle cx="100" cy="100" r="82"/><path d="M100 20 L147.02 164.72 L23.92 75.28 L176.08 75.28 L52.98 164.72 Z"/></svg>';
   night.innerHTML = html;
 })();
+
+// ================= cosmetics, shop history, cart, group check =================
+Object.assign(settings, Object.assign({ cart: [] }, settings));
+PAGES.cos = ["Cosmetics", "Every Fortnite item and its Item Shop history"];
+
+const daysAgo = iso => Math.round((Date.now() - new Date(iso + "T00:00:00Z")) / 86400000);
+const fmtDay = iso => new Date(iso + "T00:00:00Z").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+const rarityBg = r => "bg-" + (["legendary", "epic", "rare", "uncommon", "common"].includes(r) ? r : "other");
+function lastSeenText(h) {
+  if (!h.last) return "Not sold in the shop";
+  const d = daysAgo(h.last);
+  return d <= 0 ? "In the shop today" : d === 1 ? "Last in shop yesterday" : `Last in shop ${d} days ago`;
+}
+// back-to-back shop days count as one appearance
+function shopRuns(days) {
+  const runs = [];
+  for (const d of days) {
+    const last = runs[runs.length - 1];
+    if (last && (new Date(d) - new Date(last[1])) / 86400000 <= 1) last[1] = d;
+    else runs.push([d, d]);
+  }
+  return runs.reverse();
+}
+let cosItems = [], cosSel = null;
+async function searchCosmetics() {
+  const q = $("cosQ").value.trim();
+  if (q.length < 2) return toast("Type at least 2 letters", true);
+  $("cosDetail").innerHTML = "";
+  $("cosGrid").innerHTML = '<div class="skel" style="aspect-ratio:1"></div>'.repeat(12);
+  const r = await api("/api/fn/cosmetics?q=" + encodeURIComponent(q)).catch(() => ({ error: "Lost connection to the app" }));
+  if (r.error) { $("cosGrid").innerHTML = `<div class="card empty">${esc(r.error)}</div>`; return; }
+  cosItems = r.items || [];
+  cosSel = null;
+  if (!cosItems.length) { $("cosGrid").innerHTML = `<div class="card empty">No items called "${esc(q)}". Try a shorter part of the name.</div>`; return; }
+  renderCosGrid();
+}
+function renderCosGrid() {
+  $("cosGrid").innerHTML = cosItems.map((c, i) => `
+    <button class="cos ${cosSel === i ? "sel" : ""}" data-i="${i}">
+      <div class="pic ${rarityBg(c.rarity)}">${c.image ? `<img src="${esc(c.image)}" loading="lazy" alt="">` : ""}</div>
+      <div class="meta2"><b>${esc(c.name)}</b><span>${esc(c.type)} · ${esc(lastSeenText(c.history))}</span></div>
+    </button>`).join("");
+}
+function showCosmetic(i) {
+  cosSel = i; renderCosGrid();
+  const c = cosItems[i], h = c.history;
+  const wished = isWished(c.name);
+  $("cosDetail").innerHTML = `
+    <div class="card cos-detail">
+      <div class="pic ${rarityBg(c.rarity)}">${c.big ? `<img src="${esc(c.big)}" alt="">` : ""}</div>
+      <div>
+        <h3>${esc(c.name)}</h3>
+        <div class="sub">${esc(c.rarityName)} ${esc(c.type)}${c.set ? " · " + esc(c.set) + " set" : ""}${c.intro ? " · " + esc(c.intro) : ""}</div>
+        ${c.description ? `<div class="desc">${esc(c.description)}</div>` : ""}
+        <div class="hstats">
+          <div><b>${h.times}</b><span>Times in shop</span></div>
+          <div><b>${h.last ? (daysAgo(h.last) <= 0 ? "Today" : daysAgo(h.last) + "d ago") : "Never"}</b><span>Last seen</span></div>
+          <div><b>${h.first ? fmtDay(h.first) : "—"}</b><span>First seen</span></div>
+          <div><b>${h.avgGap ? "~" + h.avgGap + " days" : "—"}</b><span>Usually returns every</span></div>
+        </div>
+        ${h.times ? `<div class="hint" style="margin:0 0 6px">Recent shop appearances</div>
+          <div class="runs">${shopRuns(h.recent).slice(0, 12).map(([a, b]) => `<span>${a === b ? fmtDay(a) : fmtDay(a) + " – " + fmtDay(b)}</span>`).join("")}</div>`
+          : `<div class="hint" style="margin:0">This item has never been sold on its own in the Item Shop (it may come from a Battle Pass, event or bundle).</div>`}
+        <div class="row" style="margin-top:14px">
+          <button class="btn ${wished ? "" : "accent"}" id="cosWish">${wished ? "Remove from wishlist" : "Add to wishlist"}</button>
+          <button class="btn" id="cosCopy">Copy name</button>
+        </div>
+      </div>
+    </div>`;
+  $("cosWish").onclick = () => { toggleWish(c.name); showCosmetic(i); };
+  $("cosCopy").onclick = () => copy(c.name);
+  $("cosDetail").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+$("cosBtn").onclick = searchCosmetics;
+$("cosQ").onkeydown = e => { if (e.key === "Enter") searchCosmetics(); };
+$("cosGrid").onclick = e => { const b = e.target.closest(".cos"); if (b) showCosmetic(+b.dataset.i); };
+
+// ---- shop cart + V-Bucks total
+const inCart = name => settings.cart.some(c => c.name === name);
+const PACKS = [13500, 5000, 2800, 1000];
+// fewest V-Bucks over the total (then fewest packs) using the standard pack sizes
+function packsFor(need) {
+  if (need <= 0) return null;
+  let best = null;
+  for (let a = 0; a <= Math.ceil(need / 13500); a++)
+    for (let b = 0; b <= 3; b++)
+      for (let c = 0; c <= 2; c++)
+        for (let d = 0; d <= 3; d++) {
+          const total = a * 13500 + b * 5000 + c * 2800 + d * 1000, n = a + b + c + d;
+          if (total < need) continue;
+          if (!best || total < best.total || (total === best.total && n < best.n)) best = { total, n, counts: [a, b, c, d] };
+        }
+  return best;
+}
+function renderCart() {
+  const bar = $("cartBar");
+  if (!bar) return;
+  const live = shopData ? new Map(shopData.entries.map(o => [o.name, o.price])) : new Map();
+  // keep prices current when the item is in today's shop
+  settings.cart.forEach(c => { if (live.has(c.name)) c.price = live.get(c.name); });
+  const total = settings.cart.reduce((t, c) => t + (+c.price || 0), 0);
+  const p = packsFor(total);
+  const vb = shopData?.vbuckIcon ? `<img src="${esc(shopData.vbuckIcon)}" alt="">` : "";
+  const wishTotal = shopData ? shopData.entries.filter(o => isWished(o.name)).reduce((t, o) => t + o.price, 0) : 0;
+  bar.innerHTML = settings.cart.length
+    ? `<span class="total">${vb}${total.toLocaleString()} V-Bucks</span>
+       ${p ? `<span class="packs">Packs: ${p.counts.map((n, i) => n ? `${n}× ${PACKS[i].toLocaleString()}` : "").filter(Boolean).join(" + ")}</span>` : ""}
+       <span class="spacer"></span>
+       ${settings.cart.map(c => `<span class="cart-chip">${esc(c.name)} · ${(+c.price).toLocaleString()}<button data-uncart="${esc(c.name)}" title="Remove">×</button></span>`).join("")}
+       <button class="btn small ghost" id="cartClear">Clear cart</button>`
+    : `<span class="packs">Cart is empty. Hover an item and press + to add it${wishTotal ? `, or add everything on your wishlist that's in today's shop (${wishTotal.toLocaleString()} V-Bucks)` : ""}.</span>
+       <span class="spacer"></span>${wishTotal ? `<button class="btn small" id="cartWish">Add wishlist items</button>` : ""}`;
+  $("cartClear") && ($("cartClear").onclick = () => { settings.cart = []; saveSettings(); renderShop(); });
+  $("cartWish") && ($("cartWish").onclick = () => {
+    shopData.entries.filter(o => isWished(o.name) && !inCart(o.name)).forEach(o => settings.cart.push({ name: o.name, price: o.price }));
+    saveSettings(); renderShop();
+  });
+}
+function toggleCart(name, price) {
+  settings.cart = inCart(name) ? settings.cart.filter(c => c.name !== name) : [...settings.cart, { name, price: +price }];
+  saveSettings(); renderShop();
+}
+$("shopBody").addEventListener("click", e => { const b = e.target.closest(".cartbtn"); if (b) toggleCart(b.dataset.cart, b.dataset.price); });
+$("cartBar").addEventListener("click", e => { const b = e.target.closest("[data-uncart]"); if (b) toggleCart(b.dataset.uncart, 0); });
+const _renderShop2 = renderShop;
+renderShop = () => { _renderShop2(); renderCart(); };
+
+// ---- roblox group names
+async function checkGroup() {
+  const name = $("groupName").value.trim();
+  if (!name) return;
+  const out = $("groupResult");
+  out.innerHTML = `<div class="verdict"><div class="who"><b>${esc(name)}</b><div class="line"><span class="tag wait">CHECKING</span></div></div></div>`;
+  const r = await api("/api/rbx/group?name=" + encodeURIComponent(name)).catch(() => ({ error: "Lost connection to the app" }));
+  if (r.error) { out.innerHTML = `<div class="verdict"><div class="who"><b>${esc(name)}</b><div class="line"><span class="tag bad">ERROR</span>${esc(r.error)}</div></div></div>`; return; }
+  out.innerHTML = r.taken
+    ? `<div class="verdict"><div class="who"><b>${esc(name)}</b><div class="line"><span class="tag taken">TAKEN</span>${esc(r.group.name)} · ${fmtNum(r.group.members)} members</div></div>
+       <a class="btn small" style="text-decoration:none" target="_blank" href="https://www.roblox.com/groups/${encodeURIComponent(r.group.id)}">Open group</a></div>`
+    : `<div class="verdict"><div class="who"><b>${esc(name)}</b><div class="line"><span class="tag free">AVAILABLE</span>No Roblox group uses this exact name</div></div>
+       <button class="icon-btn" id="groupCopy" title="Copy">${ICON.copy}</button></div>`;
+  $("groupCopy") && ($("groupCopy").onclick = () => copy(name));
+}
+$("groupBtn").onclick = checkGroup;
+$("groupName").onkeydown = e => { if (e.key === "Enter") checkGroup(); };
 </script>
 </body>
 </html>
