@@ -8,6 +8,7 @@ Saved names live in saved_names.json and the sniper list in watchlist.json, next
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import threading
@@ -26,6 +27,8 @@ from roblox_names import CHARSETS, WORDS, check, from_pattern, locally_valid, ra
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STORES = {"saved": os.path.join(HERE, "saved_names.json"), "watch": os.path.join(HERE, "watchlist.json")}
+RUNNING = os.path.join(HERE, "running.json")  # address of the open app, for a second launch
+LOCK_PORT = 47812  # held while the app runs, so only one copy can
 SETTINGS = os.path.join(HERE, "settings.json")  # key + webhook live here so they survive restarts
 SECRETS = ("fnKey", "webhook", "repo", "webhookNames", "webhookShop", "webhookNew")
 WEBHOOK_PREFIXES = tuple(f"https://{host}/api/webhooks/" for host in
@@ -438,7 +441,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply("{}")
             else:
                 self.reply({"error": "not found"}, status=404)
-        except OSError as e:
+        except (OSError, ValueError) as e:  # ValueError: a site sent back something that isn't JSON
             self.reply({"error": f"Couldn't reach the server ({e})"})
 
     def do_POST(self):
@@ -561,15 +564,43 @@ def watchdog():
             os._exit(0)
 
 
-def main():
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    url = f"http://127.0.0.1:{server.server_port}/"
+def open_window(url):
     edge = find_edge()
     if edge and "--browser" not in sys.argv:
         # --app gives a plain window with no tabs or address bar
         subprocess.Popen([edge, f"--app={url}", "--window-size=1120,780"])
     else:
         webbrowser.open(url)
+
+
+def running_url():
+    """Address of the copy that's already open, if it still answers."""
+    try:
+        with open(RUNNING, encoding="utf-8") as f:
+            url = json.load(f)["url"]
+        if not url.startswith("http://127.0.0.1:"):
+            return None
+        with urllib.request.urlopen(url + "api/version", timeout=3) as r:
+            return url if "version" in json.load(r) else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def main():
+    # holding this port is the "already running" flag: a second bind on Windows fails
+    lock = socket.socket()
+    try:
+        lock.bind(("127.0.0.1", LOCK_PORT))
+    except OSError:
+        url = running_url()
+        if url:
+            open_window(url)  # just show the copy that's already running
+            return
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    url = f"http://127.0.0.1:{server.server_port}/"
+    with open(RUNNING, "w", encoding="utf-8") as f:
+        json.dump({"url": url}, f)
+    open_window(url)
     print(f"Kuromi's UL running at {url}")
     threading.Thread(target=watchdog, daemon=True).start()
     server.serve_forever()

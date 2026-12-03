@@ -1,6 +1,6 @@
 {
- "version": "2.10.2",
- "notes": "The launcher is now called KuromiUL.bat.",
+ "version": "2.11.0",
+ "notes": "Only one copy of the app runs at a time, the Fortnite key and repo save on paste, fewer error pop-ups, slower Discord name checks to avoid limits, and a lighter, cleaned-up UI file.",
  "files": [
   "KuromiUL.bat",
   "fortnite.py",

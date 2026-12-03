@@ -17,6 +17,8 @@ from urllib.error import HTTPError
 HERE = os.path.dirname(os.path.abspath(__file__))
 MANAGED = ("ui.html", "vlk_app.py", "fortnite.py", "roblox_names.py", "lookups.py", "updater.py",
            "KuromiUL.bat", "version.json", "icon.svg", "shop_image.py")
+# old file -> the file that replaced it; the old one is removed (after its backup) once the new one exists
+RETIRED = {"VLK Username Logger.bat": "KuromiUL.bat"}
 REPO_RE = re.compile(r"([A-Za-z0-9-]+)/([A-Za-z0-9._-]+?)(?:@([A-Za-z0-9._/-]+))?")
 
 
@@ -83,4 +85,8 @@ def install(repo):
         with open(tmp, "wb") as fh:
             fh.write(data)
         os.replace(tmp, os.path.join(HERE, f))
+    for old, new in RETIRED.items():
+        if os.path.exists(os.path.join(HERE, old)) and os.path.exists(os.path.join(HERE, new)):
+            shutil.copy2(os.path.join(HERE, old), os.path.join(backup, old))
+            os.remove(os.path.join(HERE, old))
     return {"ok": True, "version": str(remote.get("version")), "backup": backup}
