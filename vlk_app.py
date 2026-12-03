@@ -1,6 +1,6 @@
 """Kuromi's UL (VLK Username Logger): opens ui.html in a crisp app window; roblox_names.py and fortnite.py do the lookups.
 
-Run: python vlk_app.py   (or double-click "VLK Username Logger.bat")
+Run: python vlk_app.py   (or double-click "KuromiUL.bat")
 The browser can't call Roblox or Fortnite sites directly (CORS), so this small local server does it.
 It only listens on 127.0.0.1 and shuts itself down when the window is closed.
 Saved names live in saved_names.json and the sniper list in watchlist.json, next to this file.
