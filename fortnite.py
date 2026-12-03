@@ -185,6 +185,8 @@ def _shop_entry(e):
         "colors": [colors.get(k) for k in ("color1", "color2", "color3") if colors.get(k)],
         "outDate": e.get("outDate"),
         "count": len(items) or 1,
+        "video": next((i.get("showcaseVideo") for i in items if i.get("showcaseVideo")), None),
+        "big": render or images.get("featured") or images.get("icon") or bundle.get("image") or "",
     }
 
 
@@ -257,8 +259,9 @@ def cosmetics(query):
                 "big": images.get("featured") or images.get("icon") or "",
                 "added": c.get("added"),
                 "history": _history_stats(c.get("shopHistory") or []),
+                "video": c.get("showcaseVideo"),
             })
         # most recently seen in the shop first, never-sold items last
         items.sort(key=lambda x: x["history"]["last"] or "", reverse=True)
         return {"items": items}
-    return _cached("cos:" + query.lower(), 600, fetch)
+    return _cached("cos2:" + query.lower(), 600, fetch)

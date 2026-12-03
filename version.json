@@ -1,6 +1,6 @@
 {
- "version": "2.4.0",
- "notes": "New Cosmetics page with Item Shop history, V-Bucks cart in the Item Shop, Roblox group name check. Player Stats removed.",
+ "version": "2.5.0",
+ "notes": "Item preview: click any Item Shop item (or Preview in Cosmetics) to watch its 3D showcase video or drag to turn it.",
  "files": [
   "ui.html",
   "vlk_app.py",
