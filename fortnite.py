@@ -234,6 +234,42 @@ def _history_stats(dates):
             "avgGap": round(sum(gaps) / len(gaps)) if gaps else None, "recent": days[-40:]}
 
 
+PLATFORMS = {"PS4": "PlayStation", "PS5": "PlayStation", "PSPlus": "PlayStation Plus", "Sony": "PlayStation",
+             "XboxHW": "Xbox", "Xbox": "Xbox", "XboxGamePass": "Xbox Game Pass", "Switch": "Nintendo Switch",
+             "Nintendo": "Nintendo Switch", "Samsung": "Samsung", "Huawei": "Huawei", "Honor": "Honor",
+             "Android": "Android", "iOS": "iOS", "Twitch": "Twitch Prime", "Amazon": "Prime Gaming"}
+
+
+def item_source(tags, sold):
+    """Where a cosmetic came from, from its Cosmetics.Source.* tags: {label, exclusive}."""
+    src = [t[len("Cosmetics.Source."):] for t in tags or [] if t.startswith("Cosmetics.Source.")]
+    joined = " ".join(src).lower()
+    label, exclusive = "Unknown source", False
+    plat = next((t.split(".", 1)[1] for t in src if t.startswith("Platform.")), None)
+    season = re.search(r"season(\d+)", joined)
+    if plat:
+        label, exclusive = f"{PLATFORMS.get(plat, plat)} exclusive", True
+    elif "battlepass" in joined:
+        label, exclusive = "Battle Pass" + (f" · Season {season.group(1)}" if season else ""), True
+    elif "seasonshop" in joined:
+        label, exclusive = "Season Shop" + (f" · Season {season.group(1)}" if season else ""), True
+    elif "crew" in joined or "subscription" in joined:
+        label, exclusive = "Fortnite Crew", True
+    elif any(k in joined for k in ("starterpack", "starter", "rmt", "founder")):
+        label, exclusive = "Real-money pack", True
+    elif any(k in joined for k in ("event", "quest", "challenge", "reward", "tournament", "competitive")):
+        label, exclusive = "Event / quest reward", True
+    elif "promo" in joined:
+        label, exclusive = "Promo exclusive", True
+    elif "itemshop" in joined:
+        label = "Item Shop"
+    if sold:  # it really has been sold in the Item Shop, whatever it started as
+        exclusive = False
+        if label == "Unknown source":
+            label = "Item Shop"
+    return {"label": label, "exclusive": exclusive}
+
+
 def cosmetics(query):
     """Search every Battle Royale cosmetic by name, with its Item Shop history."""
     query = query.strip()[:40]
@@ -242,7 +278,7 @@ def cosmetics(query):
 
     def fetch():
         status, body = _get(f"{FN_API}/v2/cosmetics/br/search/all?" + urllib.parse.urlencode(
-            {"name": query, "matchMethod": "contains", "language": "en", "responseFlags": 4}))
+            {"name": query, "matchMethod": "contains", "language": "en", "responseFlags": 6}))
         if status == 404:
             return {"items": []}
         if status != 200:
@@ -262,9 +298,70 @@ def cosmetics(query):
                 "big": images.get("featured") or images.get("icon") or "",
                 "added": c.get("added"),
                 "history": _history_stats(c.get("shopHistory") or []),
+                "source": item_source(c.get("gameplayTags"), bool(c.get("shopHistory"))),
                 "video": c.get("showcaseVideo"),
             })
-        # most recently seen in the shop first, never-sold items last
+        # exact name first, then names starting with the search, then the rest; newest shop appearance first within each
+        q = query.lower()
         items.sort(key=lambda x: x["history"]["last"] or "", reverse=True)
+        items.sort(key=lambda x: 0 if x["name"].lower() == q else 1 if x["name"].lower().startswith(q) else 2)
         return {"items": items}
-    return _cached("cos2:" + query.lower(), 600, fetch)
+    return _cached("cos3:" + query.lower(), 600, fetch)
+
+
+# ---------------------------------------------------------------- server status + game version
+def server_status():
+    """Epic's public status page: overall state plus the Fortnite parts."""
+    def fetch():
+        status, body = _get("https://status.epicgames.com/api/v2/summary.json")
+        if status != 200:
+            raise OSError(f"Status page unavailable (HTTP {status})")
+        parts = [{"name": c.get("name"), "status": c.get("status")} for c in body.get("components", [])
+                 if "fortnite" in str(c.get("name", "")).lower()]
+        fn = next((p for p in parts if p["name"] == "Fortnite"), parts[0] if parts else {"status": "unknown"})
+        incidents = [{"name": i.get("name"), "status": i.get("status"), "impact": i.get("impact")}
+                     for i in body.get("incidents", []) if "fortnite" in json.dumps(i).lower()][:3]
+        return {"fortnite": fn.get("status", "unknown"), "parts": parts, "incidents": incidents,
+                "summary": (body.get("status") or {}).get("description", "")}
+    return _cached("status", 60, fetch)
+
+
+def game_version():
+    """Current Fortnite build from fortnite-api.com (no key), e.g. 43.11."""
+    def fetch():
+        status, body = _get(f"{FN_API}/v2/aes")
+        build = ((body.get("data") or {}).get("build") or "") if status == 200 else ""
+        m = re.search(r"Release-(\d+\.\d+)", build)
+        return {"build": build, "version": m.group(1) if m else None}
+    return _cached("version", 600, fetch)
+
+
+# ---------------------------------------------------------------- random loadout
+LOADOUT_SLOTS = {"outfit": "Outfit", "backpack": "Back Bling", "pickaxe": "Pickaxe", "glider": "Glider", "emote": "Emote"}
+
+
+def _slot_items(slot):
+    """Every cosmetic of one type (name, rarity, icon), cached for a day."""
+    def fetch():
+        status, body = _get(f"{FN_API}/v2/cosmetics/br/search/all?" + urllib.parse.urlencode({"type": slot, "language": "en"}))
+        if status != 200:
+            raise OSError(f"Cosmetics unavailable (HTTP {status})")
+        out = []
+        for c in body.get("data") or []:
+            img = (c.get("images") or {}).get("icon") or (c.get("images") or {}).get("smallIcon")
+            if c.get("name") and img and not str(c.get("name")).startswith("TBD"):
+                out.append({"name": c["name"], "rarity": (c.get("rarity") or {}).get("value", "common"), "image": img,
+                            "set": (c.get("set") or {}).get("value")})
+        return out
+    return _cached("slot:" + slot, 86400, fetch)
+
+
+def random_loadout(slots=None):
+    import random
+    picks = {}
+    for slot in (slots or LOADOUT_SLOTS):
+        if slot in LOADOUT_SLOTS:
+            items = _slot_items(slot)
+            if items:
+                picks[slot] = {**random.choice(items), "type": LOADOUT_SLOTS[slot]}
+    return picks

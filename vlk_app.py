@@ -68,8 +68,10 @@ def owner_of(name):
             "avatar": avatar, "history": history}
 
 
-VALIDATORS = {"fortnite": fortnite.valid, "github": lookups.github_valid, "steam": lookups.steam_valid}
-GAMES = {"fortnite": "Fortnite", "github": "GitHub", "steam": "Steam"}
+VALIDATORS = {"fortnite": fortnite.valid, "github": lookups.github_valid, "steam": lookups.steam_valid,
+              "discord": lookups.discord_valid, "snapchat": lookups.snapchat_valid}
+GAMES = {"fortnite": "Fortnite", "github": "GitHub", "steam": "Steam", "discord": "Discord", "snapchat": "Snapchat"}
+LOWERCASE = ("discord", "snapchat")  # these store usernames in lowercase only
 
 
 def name_valid(name, platform):
@@ -83,6 +85,10 @@ def check_name(name, platform, fn_key):
         return lookups.check_github(name)
     if platform == "steam":
         return lookups.check_steam(name)
+    if platform == "discord":
+        return lookups.check_discord(name)
+    if platform == "snapchat":
+        return lookups.check_snapchat(name)
     return check(name, 0.6)
 
 
@@ -319,6 +325,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(data)
             elif path == "/api/gen":
                 name = gen_name(q)
+                if q.get("platform") in LOWERCASE:
+                    name = name.lower()
                 self.reply({"name": name, "valid": name_valid(name, q.get("platform"))})
             elif path == "/api/check":
                 name, platform = q.get("name", ""), q.get("platform", "roblox")
@@ -353,11 +361,21 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/fn/console":
                 self.reply(fortnite.console_names(q.get("name", ""), self.fn_key()))
             elif path == "/api/fn/shop":
+                if q.get("fresh") == "1":  # right after the daily reset: skip the 10-minute cache
+                    with fortnite._cache_lock:
+                        fortnite._cache.pop("shop", None)
                 self.reply(fortnite.shop())
             elif path == "/api/fn/news":
                 self.reply(fortnite.news(self.fn_key()))
             elif path == "/api/fn/provider":
                 self.reply({"provider": fortnite.provider(self.fn_key())})
+            elif path == "/api/fn/loadout":
+                slots = [x for x in q.get("slots", "").split(",") if x] or None
+                self.reply(fortnite.random_loadout(slots))
+            elif path == "/api/fn/status":
+                self.reply(fortnite.server_status())
+            elif path == "/api/fn/version":
+                self.reply(fortnite.game_version())
             elif path in ("/api/saved", "/api/watch"):
                 try:
                     with open(STORES[path[5:]], encoding="utf-8") as f:

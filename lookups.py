@@ -74,6 +74,54 @@ def check_steam(name):
     return None, "Steam gave an unexpected answer"
 
 
+# ---------------------------------------------------------------- Discord / Snapchat names
+def discord_valid(name):
+    """2-32 chars, letters (stored lowercase), digits, underscore, period; no '..'."""
+    return bool(re.fullmatch(r"[A-Za-z0-9_.]{2,32}", name)) and ".." not in name
+
+
+def snapchat_valid(name):
+    """3-15 chars, starts with a letter, ends with a letter/digit, at most one of - _ ."""
+    return bool(re.fullmatch(r"[A-Za-z][A-Za-z0-9._-]{1,13}[A-Za-z0-9]", name)) and sum(name.count(c) for c in "-_.") <= 1
+
+
+def check_discord(name):
+    # the same check Discord's sign-up page runs while you type a username
+    try:
+        status, body = _open("https://discord.com/api/v9/unique-username/username-attempt-unauthed",
+                             {"username": name.lower()})
+    except OSError as e:
+        return None, str(e)
+    if status == 429:
+        return None, "Discord is rate limiting, slowing down"
+    try:
+        info = json.loads(body)
+    except ValueError:
+        info = {}
+    if status == 400:  # e.g. names containing "discord" are blocked
+        errs = (info.get("errors", {}).get("username", {}).get("_errors") or [{}])
+        return 2, errs[0].get("message", "Discord doesn't allow this name")
+    if status != 200 or "taken" not in info:
+        return None, f"Discord answered HTTP {status}"
+    return (1, "Username is already in use") if info["taken"] else (0, "Discord says this username is free")
+
+
+def check_snapchat(name):
+    # shortcut: only public profiles have a page, so a private account's name looks free here;
+    # Snapchat's real availability check needs its sign-up session
+    try:
+        status, _ = _open("https://www.snapchat.com/add/" + urllib.parse.quote(name.lower()))
+    except OSError as e:
+        return None, str(e)
+    if status == 200:
+        return 1, "Username is already in use"
+    if status == 404:
+        return 0, "No public Snapchat profile. Private accounts can still own it, so confirm in the Snapchat app"
+    if status == 429:
+        return None, "Snapchat is rate limiting, slowing down"
+    return None, f"Snapchat answered HTTP {status}"
+
+
 # ---------------------------------------------------------------- Roblox profile
 def roblox_profile(name):
     """Everything public about a Roblox user, or {"error": ...}."""

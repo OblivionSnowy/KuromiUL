@@ -590,6 +590,10 @@
   :root:not([data-platform="roblox"]) .plat.active { color: #fff; }
   .tag.gh { background: rgba(47,129,247,.16); color: #79b8ff; }
   .tag.st { background: rgba(102,192,244,.16); color: #66c0f4; }
+  .tag.dc { background: rgba(88,101,242,.18); color: #8c97ff; }
+  .tag.sc { background: rgba(255,252,0,.14); color: #fffc00; }
+  :root[data-platform="discord"] { --accent: #5865f2; --accent-hi: #8c97ff; --accent-grad: linear-gradient(135deg, #5865f2, #8c97ff); --glow-1: rgba(88,101,242,.16); --glow-2: rgba(140,151,255,.1); }
+  :root[data-platform="snapchat"] { --accent: #e6d800; --accent-hi: #fffc00; --accent-grad: linear-gradient(135deg, #c9b800, #fffc00); --glow-1: rgba(255,252,0,.1); --glow-2: rgba(201,184,0,.08); }
 
   /* roblox profile */
   .prof { display: grid; grid-template-columns: 260px 1fr; gap: 16px; }
@@ -706,7 +710,7 @@
   .tag.free { background: rgba(255, 111, 181, .16); color: #ff9fcf; }
   .tag.rbx { background: rgba(169, 112, 255, .16); color: #c7a6ff; }
   .tag.fn { background: rgba(255, 111, 181, .16); color: #ff9fcf; }
-  .tag.gh, .tag.st { background: var(--surface-3); color: var(--text-2); }
+  .tag.gh, .tag.st, .tag.dc, .tag.sc { background: var(--surface-3); color: var(--text-2); }
   .status.on { border-color: rgba(255, 111, 181, .45); }
   .status.on .dot { background: var(--accent); }
   .nav .count.bump { background: var(--accent); }
@@ -899,7 +903,7 @@
   .tag.epic { background: rgba(185,147,255,.16); color: #d6c0ff; border-color: rgba(185,147,255,.35); }
   .tag.rare { background: rgba(255,110,180,.14); color: var(--blush); border-color: rgba(255,110,180,.3); }
   .tag.common, .tag.wait { background: rgba(255,255,255,.05); color: var(--text-2); border-color: var(--border); }
-  .tag.rbx, .tag.fn, .tag.gh, .tag.st { background: rgba(8,5,11,.75); color: var(--blush); border-color: var(--border); }
+  .tag.rbx, .tag.fn, .tag.gh, .tag.st, .tag.dc, .tag.sc { background: rgba(8,5,11,.75); color: var(--blush); border-color: var(--border); }
 
   /* ---- found tiles: little stained-glass windows ---- */
   .tile, .tile.rt-og, .tile.rt-epic, .tile.rt-rare { background: var(--velvet); border: 1px solid var(--border); border-radius: 60px 60px 14px 14px / 30px 30px 14px 14px; box-shadow: 0 18px 30px -20px #000; animation: pop .6s cubic-bezier(.16,1,.3,1) backwards; transition: transform .4s cubic-bezier(.16,1,.3,1), box-shadow .4s, border-color .4s; }
@@ -1272,7 +1276,7 @@
   .tag.rare { background: rgba(224,48,79,.14); color: var(--accent-hi); }
   .tag.common, .tag.wait { background: rgba(255,255,255,.06); color: var(--text-2); }
   .tag.bad { background: rgba(233,182,90,.14); color: var(--gold); }
-  .tag.rbx, .tag.fn, .tag.gh, .tag.st { background: rgba(255,255,255,.06); color: var(--text-2); }
+  .tag.rbx, .tag.fn, .tag.gh, .tag.st, .tag.dc, .tag.sc { background: rgba(255,255,255,.06); color: var(--text-2); }
 
   /* found tiles: plain cards with a solid colour strip */
   .tiles { gap: 10px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
@@ -1386,6 +1390,9 @@
   .cos-detail .pic img { width: 92%; height: 92%; object-fit: contain; }
   .cos-detail h3 { font-size: 22px; font-weight: 700; margin-bottom: 2px; }
   .cos-detail .sub { color: var(--muted); font-size: 12.5px; margin-bottom: 10px; }
+  .excl { display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 4px; background: rgba(233,182,90,.16); color: var(--gold); font-size: 10.5px; font-weight: 700; letter-spacing: .02em; }
+  .source-line { font-size: 12.5px; color: var(--muted); margin: -4px 0 10px; }
+  .source-line b { color: var(--text); }
   .cos-detail .desc { color: var(--text-2); font-size: 13px; margin-bottom: 14px; }
   .hstats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
   .hstats div { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r); padding: 10px; }
@@ -1433,6 +1440,31 @@
 
   /* Edge pops an "AI tools" menu on hovered images; app pictures don't need mouse events */
   img { pointer-events: none; -webkit-user-drag: none; }
+
+  /* ---- leaving soon, server status, update tracker, randomiser ---- */
+  .leave-badge { position: absolute; right: 7px; bottom: 44px; z-index: 3; padding: 2px 6px; border-radius: 4px; background: var(--gold); color: #1a1208; font-size: 10.5px; font-weight: 700; }
+  .fn-status { display: flex; align-items: center; gap: 7px; margin-top: 8px; font-size: 11.5px; color: var(--muted); font-weight: 500; }
+  .fn-status i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex: none; }
+  .fn-status.ok i { background: var(--green); }
+  .fn-status.warn i { background: var(--gold); }
+  .fn-status.down i { background: var(--red); }
+  .fn-status b { color: var(--text-2); font-weight: 600; }
+  .version-card { display: flex; align-items: center; gap: 22px; margin-bottom: 16px; flex-wrap: wrap; }
+  .version-card .big { font-size: 30px; font-weight: 800; letter-spacing: -.02em; }
+  .version-card .lbl { font-size: 12px; color: var(--muted); }
+  .version-card .bar { height: 6px; border-radius: 99px; background: var(--surface-3); overflow: hidden; margin-top: 6px; width: 220px; }
+  .version-card .bar i { display: block; height: 100%; background: var(--accent); }
+  .version-card .parts { margin-left: auto; display: flex; flex-direction: column; gap: 4px; }
+  .loadout { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+  .slot { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; text-align: left; padding: 0; color: var(--text); cursor: pointer; transition: border-color .15s; }
+  .slot:hover { border-color: var(--border-hi); }
+  .slot .pic { aspect-ratio: 1; display: grid; place-items: center; }
+  .slot .pic img { width: 86%; height: 86%; object-fit: contain; }
+  .slot .meta2 { padding: 8px 10px 10px; border-top: 1px solid var(--border); }
+  .slot .meta2 span { display: block; font-size: 11px; color: var(--muted); }
+  .slot .meta2 b { display: block; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .slot.locked { outline: 2px solid var(--accent); outline-offset: -2px; }
+  @media (max-width: 900px) { .loadout { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
 </style>
 </head>
@@ -1453,6 +1485,8 @@
       <button class="plat" data-p="fortnite">F <span>Fortnite</span></button>
       <button class="plat" data-p="github">G <span>GitHub</span></button>
       <button class="plat" data-p="steam">S <span>Steam</span></button>
+      <button class="plat" data-p="discord">D <span>Discord</span></button>
+      <button class="plat" data-p="snapchat">S <span>Snapchat</span></button>
     </div>
 
     <div class="nav-label">Usernames</div>
@@ -1472,6 +1506,7 @@
     <nav class="nav">
       <button data-view="shop" title="Item Shop"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Item Shop</span></button>
       <button data-view="cos" title="Cosmetics"><svg viewBox="0 0 24 24"><path d="M8 4l4 2 4-2 4 4-3 3v9H7v-9L4 8z"/></svg><span>Cosmetics</span></button>
+      <button data-view="rand" title="Random loadout"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.3"/><circle cx="16" cy="16" r="1.3"/><circle cx="12" cy="12" r="1.3"/></svg><span>Random loadout</span></button>
       <button data-view="news" title="News &amp; Season"><svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5"/></svg><span>News &amp; Season</span></button>
     </nav>
 
@@ -1481,6 +1516,7 @@
       </nav>
       <div class="update-banner" id="updateBanner"><b id="updateTitle">Update available</b>Click to see what's new</div>
       <div class="session">
+        <div class="fn-status" id="fnStatus" title="From status.epicgames.com"><i></i>Fortnite servers: <b>checking…</b></div>
         <div class="status" id="status"><span class="dot"></span><span id="statusText">Idle</span></div>
         <div class="mini-stats"><div><b id="mChecked">0</b><span>CHECKED</span></div><div><b id="mFree">0</b><span>FREE</span></div></div>
       </div>
@@ -1630,7 +1666,7 @@
         <div class="card">
           <div class="toolbar">
             <input class="input mono" id="filter" placeholder="search saved names…" spellcheck="false">
-            <select id="platFilter"><option value="all">All games</option><option value="roblox">Roblox</option><option value="fortnite">Fortnite</option></select>
+            <select id="platFilter"><option value="all">All games</option><option value="roblox">Roblox</option><option value="fortnite">Fortnite</option><option value="github">GitHub</option><option value="steam">Steam</option><option value="discord">Discord</option><option value="snapchat">Snapchat</option></select>
             <select id="sort"><option value="new">Newest</option><option value="rarity">Rarest</option><option value="length">Shortest</option><option value="az">A–Z</option></select>
             <button class="btn small" id="recheckBtn"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg>Recheck all</button>
             <button class="btn small ghost" id="exportBtn">Export .txt</button>
@@ -1713,8 +1749,20 @@
         <div class="cos-grid" id="cosGrid"></div>
       </section>
 
+      <!-- ================= RANDOM LOADOUT ================= -->
+      <section class="view" id="view-rand">
+        <div class="card">
+          <div class="row">
+            <button class="btn accent" id="randBtn">Shuffle loadout</button>
+            <span class="hint" style="margin:0">Picks a random outfit, back bling, pickaxe, glider and emote from every Fortnite item. Click one slot to keep it when you shuffle again.</span>
+          </div>
+          <div class="loadout" id="loadout"></div>
+        </div>
+      </section>
+
       <!-- ================= NEWS ================= -->
       <section class="view" id="view-news">
+        <div id="versionBox"></div>
         <div id="seasonBox"></div>
         <div class="news-grid" id="newsBody"></div>
       </section>
@@ -1893,6 +1941,8 @@ const PLATFORM = {
   fortnite: { label: "Fortnite", short: "FORTNITE", tag: "fn", max: 16 },
   github: { label: "GitHub", short: "GITHUB", tag: "gh", max: 39, profile: n => "https://github.com/" + encodeURIComponent(n), taken: "a GitHub account uses this name" },
   steam: { label: "Steam", short: "STEAM", tag: "st", max: 32, profile: n => "https://steamcommunity.com/id/" + encodeURIComponent(n), taken: "a Steam profile uses this custom URL" },
+  discord: { label: "Discord", short: "DISCORD", tag: "dc", max: 32, taken: "a Discord account uses this name" },
+  snapchat: { label: "Snapchat", short: "SNAPCHAT", tag: "sc", max: 15, profile: n => "https://www.snapchat.com/add/" + encodeURIComponent(n.toLowerCase()), taken: "a public Snapchat profile uses this name" },
 };
 const plat = p => PLATFORM[p] || PLATFORM.roblox;
 const platTag = p => `<span class="tag ${plat(p).tag}">${plat(p).short}</span>`;
@@ -2463,15 +2513,45 @@ function resetCountdown() {
   return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(n => String(n).padStart(2, "0")).join(":");
 }
 setInterval(() => { const c = $("shopReset"); if (c) c.textContent = "Resets in " + resetCountdown(); }, 1000);
+
+// ---- keep the Item Shop up to date on its own
+let shopCheckedAt = 0, shopResetSeen = new Date().toISOString().slice(0, 10);
+const shopSig = d => d ? `${d.date}|${d.entries.length}|${d.entries.slice(0, 5).map(o => o.name).join(",")}` : "";
+async function refreshShop(fresh) {
+  try {
+    const d = await api("/api/fn/shop" + (fresh ? "?fresh=1" : ""));
+    if (d.error) return false;
+    shopCheckedAt = Date.now();
+    if ($("shopUpdated")) $("shopUpdated").textContent = "updated just now";
+    const changed = shopData && shopSig(d) !== shopSig(shopData);
+    if (!shopData || changed) {
+      shopData = d;
+      if (view === "shop") renderShop();
+      if (changed) { toast("The Item Shop just updated"); checkWishlist(); }
+    }
+    return changed;
+  } catch (e) { return false; }
+}
+// every 5 minutes, and straight after the 00:00 UTC reset (retrying until the new shop is live)
+setInterval(() => refreshShop(false), 5 * 60000);
+setInterval(async () => {
+  const today = new Date().toISOString().slice(0, 10);
+  if (today === shopResetSeen) return;
+  if (await refreshShop(true)) shopResetSeen = today;
+}, 60000);
+setInterval(() => {
+  const u = $("shopUpdated");
+  if (u && shopCheckedAt) { const m = Math.round((Date.now() - shopCheckedAt) / 60000); u.textContent = m < 1 ? "updated just now" : `updated ${m} min ago`; }
+}, 15000);
 async function loadShop() {
-  $("pageActions").innerHTML = `<div class="countdown">${ICON.clock}<span id="shopReset">Resets in ${resetCountdown()}</span></div>`;
+  $("pageActions").innerHTML = `<span class="hint" id="shopUpdated" style="margin:0">${shopCheckedAt ? "updated just now" : ""}</span><div class="countdown">${ICON.clock}<span id="shopReset">Resets in ${resetCountdown()}</span></div>`;
   if (shopData) return renderShop();
   $("shopBody").innerHTML = `<div class="shop-grid" style="margin-top:16px">${'<div class="skel" style="aspect-ratio:1"></div>'.repeat(18)}</div>`;
   try {
     const d = await api("/api/fn/shop");
     if (d.error) throw new Error(d.error);
-    shopData = d;
-    $("shopTypes").innerHTML = TYPE_GROUPS.map(t => `<button class="chip ${t === shopType ? "active" : ""}" data-t="${t}">${t === "All" || t === "Other" ? t : t + "s"}</button>`).join("");
+    shopData = d; shopCheckedAt = Date.now();
+    $("shopTypes").innerHTML = TYPE_GROUPS.map(t => `<button class="chip ${t === shopType ? "active" : ""}" data-t="${t}">${t === "All" || t === "Other" ? t : t + "s"}</button>`).join("") + `<button class="chip ${shopType === "Leaving soon" ? "active" : ""}" data-t="Leaving soon">Leaving soon</button>`;
     renderShop();
   } catch (e) {
     $("shopBody").innerHTML = `<div class="card empty" style="margin-top:16px">Couldn't load the Item Shop. ${esc(e.message)}</div>`;
@@ -2495,6 +2575,7 @@ function offerCard(o, i) {
     <button class="cartbtn ${inCart(o.name) ? "on" : ""}" data-cart="${esc(o.name)}" data-price="${o.price}" title="${inCart(o.name) ? "Remove from" : "Add to"} cart">${inCart(o.name) ? "✓" : "+"}</button>
     <button class="heart ${wished ? "on" : ""}" data-wish="${esc(o.name)}" title="${wished ? "Remove from" : "Add to"} wishlist"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg></button>
     ${o.video ? `<span class="vid-badge" title="Click for a 3D preview">3D</span>` : ""}
+    ${leavesIn(o) ? `<span class="leave-badge" title="Leaves the shop soon">${leavesIn(o)}</span>` : ""}
     <div class="pic" style="${bg}">${o.image ? `<img src="${esc(o.image)}" loading="lazy" alt="">` : ""}
       <div class="price">${shopData.vbuckIcon ? `<img src="${esc(shopData.vbuckIcon)}" alt="">` : ""}${o.price.toLocaleString()}${o.regular > o.price ? `<s>${o.regular.toLocaleString()}</s>` : ""}</div>
       <div class="info"><b>${esc(o.name)}</b><small>${esc(o.type)}${o.count > 1 ? ` · ${o.count} items` : ""}</small></div>
@@ -2505,7 +2586,7 @@ function renderShop() {
   const q = $("shopSearch").value.trim().toLowerCase(), sort = $("shopSort").value;
   const known = TYPE_GROUPS.slice(1, -1);
   const items = shopData.entries.filter(o => (!q || o.name.toLowerCase().includes(q)) &&
-    (shopType === "All" || (shopType === "Other" ? !known.includes(o.type) : o.type === shopType)));
+    (shopType === "All" || (shopType === "Leaving soon" ? !!leavesIn(o) : shopType === "Other" ? !known.includes(o.type) : o.type === shopType)));
   if (!items.length) { $("shopBody").innerHTML = `<div class="card empty" style="margin-top:16px">Nothing in today's shop matches that.</div>`; return; }
   if (sort !== "shop") {
     const by = { high: (a, b) => b.price - a.price, low: (a, b) => a.price - b.price, az: (a, b) => a.name.localeCompare(b.name) }[sort];
@@ -2978,7 +3059,7 @@ function renderCosGrid() {
   $("cosGrid").innerHTML = cosItems.map((c, i) => `
     <button class="cos ${cosSel === i ? "sel" : ""}" data-i="${i}">
       <div class="pic ${rarityBg(c.rarity)}">${c.image ? `<img src="${esc(c.image)}" loading="lazy" alt="">` : ""}</div>
-      <div class="meta2"><b>${esc(c.name)}</b><span>${esc(c.type)} · ${esc(lastSeenText(c.history))}</span></div>
+      <div class="meta2"><b>${esc(c.name)}</b><span>${esc(c.type)} · ${c.source?.exclusive ? `<span class="excl">Exclusive</span> ${esc(c.source.label)}` : esc(lastSeenText(c.history))}</span></div>
     </button>`).join("");
 }
 function showCosmetic(i) {
@@ -2991,6 +3072,7 @@ function showCosmetic(i) {
       <div>
         <h3>${esc(c.name)}</h3>
         <div class="sub">${esc(c.rarityName)} ${esc(c.type)}${c.set ? " · " + esc(c.set) + " set" : ""}${c.intro ? " · " + esc(c.intro) : ""}</div>
+        <div class="source-line">${c.source?.exclusive ? `<span class="excl">Exclusive</span>` : ""}Where it's from: <b>${esc(c.source?.label || "Unknown source")}</b></div>
         ${c.description ? `<div class="desc">${esc(c.description)}</div>` : ""}
         <div class="hstats">
           <div><b>${h.times}</b><span>Times in shop</span></div>
@@ -3000,7 +3082,9 @@ function showCosmetic(i) {
         </div>
         ${h.times ? `<div class="hint" style="margin:0 0 6px">Recent shop appearances</div>
           <div class="runs">${shopRuns(h.recent).slice(0, 12).map(([a, b]) => `<span>${a === b ? fmtDay(a) : fmtDay(a) + " – " + fmtDay(b)}</span>`).join("")}</div>`
-          : `<div class="hint" style="margin:0">This item has never been sold on its own in the Item Shop (it may come from a Battle Pass, event or bundle).</div>`}
+          : c.source?.exclusive
+            ? `<div class="hint" style="margin:0">Exclusive: never sold in the Item Shop. It came from <b>${esc(c.source.label)}</b>.</div>`
+            : `<div class="hint" style="margin:0">Never sold on its own in the Item Shop (it may only come in a bundle or pack).</div>`}
         <div class="row" style="margin-top:14px">
           <button class="btn ${wished ? "" : "accent"}" id="cosWish">${wished ? "Remove from wishlist" : "Add to wishlist"}</button>
           ${c.video ? `<button class="btn" id="cosPreview">3D preview</button>` : ""}
@@ -3150,6 +3234,118 @@ fillSettingsUI = () => {
     setTimeout(() => settings.shopPost && postShop(false), 4000);
     setInterval(() => { if (settings.shopPost) { shopData = null; postShop(false); } }, 30 * 60000);
   }
+};
+
+// ================= leaving soon, server status, update tracker, random loadout =================
+PAGES.rand = ["Random loadout", "A random outfit, back bling, pickaxe, glider and emote"];
+Object.assign(settings, Object.assign({ lastBuild: "", lastFnStatus: "" }, settings));
+
+// "Leaves in 5h" when an offer goes within the next 24 hours
+function leavesIn(o) {
+  if (!o.outDate) return "";
+  const h = (new Date(o.outDate) - Date.now()) / 3600000;
+  if (h <= 0 || h > 24) return "";
+  return h < 1 ? `Leaves in ${Math.max(1, Math.round(h * 60))}m` : `Leaves in ${Math.floor(h)}h`;
+}
+
+function notify(title, body) {
+  if (settings.notify && "Notification" in window && Notification.permission === "granted") new Notification(title, { body });
+}
+
+// ---- Fortnite server status (status.epicgames.com), every 2 minutes
+const STATUS_TEXT = { operational: "Online", degraded_performance: "Slow", partial_outage: "Partial outage", major_outage: "Down", under_maintenance: "Maintenance" };
+async function checkFnStatus() {
+  const r = await api("/api/fn/status").catch(() => null);
+  const el = $("fnStatus");
+  if (!r || r.error) { el.className = "fn-status"; el.innerHTML = "<i></i>Fortnite servers: <b>unknown</b>"; return; }
+  const st = r.fortnite || "unknown", text = STATUS_TEXT[st] || st;
+  el.className = "fn-status " + (st === "operational" ? "ok" : st === "major_outage" ? "down" : "warn");
+  el.innerHTML = `<i></i>Fortnite servers: <b>${esc(text)}</b>`;
+  el.title = r.incidents?.length ? r.incidents.map(i => i.name).join("\n") : (r.summary || "From status.epicgames.com");
+  if (settings.lastFnStatus && settings.lastFnStatus !== st) {
+    const msg = st === "operational" ? "Fortnite servers are back online" : `Fortnite servers: ${text}`;
+    toast(msg, st !== "operational"); notify("Fortnite servers", msg);
+  }
+  if (settings.lastFnStatus !== st) { settings.lastFnStatus = st; saveSettings(); }
+}
+setInterval(checkFnStatus, 2 * 60000);
+
+// ---- update tracker: game version + season, every 30 minutes
+let versionData = null;
+async function checkVersion() {
+  const v = await api("/api/fn/version").catch(() => null);
+  if (!v || !v.version) return;
+  versionData = v;
+  if (settings.lastBuild && settings.lastBuild !== v.build) {
+    toast(`Fortnite updated to v${v.version}`); notify("Fortnite update", `Fortnite has been updated to v${v.version}`);
+  }
+  if (settings.lastBuild !== v.build) { settings.lastBuild = v.build; saveSettings(); }
+  if (view === "news") renderVersion();
+}
+function renderVersion() {
+  const box = $("versionBox");
+  if (!box || !versionData) return;
+  const s = newsData?.season;
+  let season = "";
+  if (s && s.start && s.end) {
+    const start = new Date(s.start), end = new Date(s.end), pct = Math.min(100, Math.max(0, (Date.now() - start) / (end - start) * 100));
+    const days = Math.max(0, Math.ceil((end - Date.now()) / 86400000));
+    season = `<div><div class="big">${days}</div><div class="lbl">day${days === 1 ? "" : "s"} left in Season ${esc(s.number)}</div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+  }
+  box.innerHTML = `<div class="card version-card">
+    <div><div class="big">v${esc(versionData.version)}</div><div class="lbl">Current game version</div></div>
+    ${season}
+    <div class="parts" id="statusParts"></div></div>`;
+  api("/api/fn/status").then(r => {
+    const p = $("statusParts");
+    if (p && r?.parts) p.innerHTML = r.parts.map(x => `<span class="fn-status ${x.status === "operational" ? "ok" : "warn"}" style="margin:0"><i></i>${esc(x.name)}: <b>${esc(STATUS_TEXT[x.status] || x.status)}</b></span>`).join("");
+  }).catch(() => {});
+  $("seasonBox").innerHTML = ""; // the version card shows the season now
+}
+setInterval(checkVersion, 30 * 60000);
+const _renderNews = renderNews;
+renderNews = () => { _renderNews(); renderVersion(); };
+
+// ---- random loadout
+const SLOTS = ["outfit", "backpack", "pickaxe", "glider", "emote"];
+let loadout = {}, locked = new Set();
+function renderLoadout() {
+  $("loadout").innerHTML = SLOTS.map(k => {
+    const it = loadout[k];
+    if (!it) return `<div class="slot"><div class="pic skel"></div><div class="meta2"><span>…</span><b>&nbsp;</b></div></div>`;
+    return `<button class="slot ${locked.has(k) ? "locked" : ""}" data-slot="${k}" title="${locked.has(k) ? "Kept: click to let it shuffle" : "Click to keep this one"}">
+      <div class="pic ${rarityBg(it.rarity)}"><img src="${esc(it.image)}" alt=""></div>
+      <div class="meta2"><span>${esc(it.type)}${locked.has(k) ? " · kept" : ""}</span><b>${esc(it.name)}</b></div></button>`;
+  }).join("");
+}
+async function shuffleLoadout() {
+  const slots = SLOTS.filter(k => !locked.has(k));
+  if (!slots.length) return toast("Every slot is kept. Click one to let it shuffle.", true);
+  slots.forEach(k => delete loadout[k]);
+  renderLoadout();
+  const r = await api("/api/fn/loadout?slots=" + slots.join(",")).catch(() => null);
+  if (!r || r.error) { toast("Couldn't load cosmetics", true); return; }
+  Object.assign(loadout, r);
+  renderLoadout();
+}
+$("randBtn").onclick = shuffleLoadout;
+$("loadout").onclick = e => {
+  const b = e.target.closest(".slot[data-slot]");
+  if (!b) return;
+  const k = b.dataset.slot;
+  locked.has(k) ? locked.delete(k) : locked.add(k);
+  renderLoadout();
+};
+const _go3 = go;
+go = v => { _go3(v); if (v === "rand" && !Object.keys(loadout).length) shuffleLoadout(); if (v === "news") renderVersion(); };
+document.querySelectorAll(".nav button").forEach(b => b.onclick = () => go(b.dataset.view));
+
+// first checks once settings have loaded (so "changed since last time" compares against saved values)
+const _fill4 = fillSettingsUI;
+let liveStarted = false;
+fillSettingsUI = () => {
+  _fill4();
+  if (!liveStarted && settingsLoaded) { liveStarted = true; checkFnStatus(); checkVersion(); }
 };
 </script>
 </body>

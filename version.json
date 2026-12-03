@@ -1,6 +1,6 @@
 {
- "version": "2.7.0",
- "notes": "Discord shop posts are now a written list in shop order with a small icon for every item (faster). Picture grids are still available as a style.",
+ "version": "2.8.0",
+ "notes": "Discord and Snapchat username checks, Item Shop auto-refresh with leaving-soon badges, Fortnite server status, game version tracker, random loadout, and cosmetics now show where each item came from (exclusives marked).",
  "files": [
   "VLK Username Logger.bat",
   "fortnite.py",
