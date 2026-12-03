@@ -1,6 +1,6 @@
 {
- "version": "2.2.0",
- "notes": "Red and black theme with a turning pentagram circle, rising embers and a faint pentagram backdrop; clearer reel text and tile letters; plain button and status wording.",
+ "version": "2.3.0",
+ "notes": "Cleaner, app-like look: flat panels, quiet borders, solid red buttons, no glows. Sidebar highlight always on the right page at any app size; buttons line up with their input boxes.",
  "files": [
   "ui.html",
   "vlk_app.py",
