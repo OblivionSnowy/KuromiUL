@@ -1912,9 +1912,9 @@
               </div>
               <label class="switch" style="margin-top:12px"><input type="checkbox" id="newPost"><span class="track"></span>Post new cosmetics after each Fortnite update</label>
               <label class="switch" style="margin-top:12px"><input type="checkbox" id="discordOn"><span class="track"></span>Send every free name to Discord</label>
-              <div class="field" style="margin-top:14px"><label>Free names and sniper channel</label><input class="input mono hook-alt" id="webhookNames" type="password" placeholder="blank = main webhook above" spellcheck="false"></div>
-              <div class="field"><label>Item Shop and wishlist channel</label><input class="input mono hook-alt" id="webhookShop" type="password" placeholder="blank = main webhook above" spellcheck="false"></div>
-              <div class="field"><label>New cosmetics channel</label><input class="input mono hook-alt" id="webhookNew" type="password" placeholder="blank = main webhook above" spellcheck="false"></div>
+              <div class="field" style="margin-top:14px"><label>Free names and sniper channel</label><div class="row"><input class="input mono hook-alt" id="webhookNames" type="password" placeholder="blank = main webhook above" spellcheck="false"><button class="btn" data-test-hook="webhookNames">Test</button></div></div>
+              <div class="field"><label>Item Shop and wishlist channel</label><div class="row"><input class="input mono hook-alt" id="webhookShop" type="password" placeholder="blank = main webhook above" spellcheck="false"><button class="btn" data-test-hook="webhookShop">Test</button></div></div>
+              <div class="field"><label>New cosmetics channel</label><div class="row"><input class="input mono hook-alt" id="webhookNew" type="password" placeholder="blank = main webhook above" spellcheck="false"><button class="btn" data-test-hook="webhookNew">Test</button></div></div>
               <div class="hint">Channel settings → Integrations → Webhooks → New Webhook → Copy URL. Anyone with the URL can post in that channel, so keep it private.</div>
             </div>
           </div>
@@ -3666,6 +3666,18 @@ fillSettingsUI = () => {
   _fill6();
   if (!limStarted && settingsLoaded) { limStarted = true; setTimeout(refreshPrices, 8000); }
 };
+
+// save webhook boxes as soon as something is pasted or typed, not only when the box loses focus
+for (const id of ["webhook", "webhookNames", "webhookShop", "webhookNew"]) $(id).oninput = $(id).onchange;
+
+// a Test button per alert channel, so you can see each webhook works
+document.querySelectorAll("[data-test-hook]").forEach(b => b.onclick = async () => {
+  const id = b.dataset.testHook, url = $(id).value.trim() || settings.webhook;
+  settings[id] = $(id).value.trim(); saveSettings(settings[id] ? null : id);
+  if (!url) return toast("Paste a webhook URL first", true);
+  const r = await postJSON("/api/discord", { url, kind: "test" }).catch(() => ({ ok: false, error: "the app stopped. Reopen Kuromi's UL" }));
+  toast(r.ok ? "Sent a test message to Discord" : "Discord: " + r.error, !r.ok);
+});
 </script>
 </body>
 </html>

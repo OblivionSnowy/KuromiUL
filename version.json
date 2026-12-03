@@ -1,6 +1,6 @@
 {
- "version": "2.10.0",
- "notes": "Minecraft name checks, a One word name style, Discord server details on invite links, and a Roblox limited price tracker with drop alerts.",
+ "version": "2.10.1",
+ "notes": "Webhook boxes save as soon as you paste, and every Discord alert channel now has its own Test button.",
  "files": [
   "VLK Username Logger.bat",
   "fortnite.py",
