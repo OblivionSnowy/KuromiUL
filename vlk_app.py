@@ -208,6 +208,38 @@ def send_shop_list(url, date, items, new_only):
     return len(items)
 
 
+def send_drops(url, items):
+    """Post new Roblox UGC limited drops: one embed per item with its picture and catalog link."""
+    embeds = []
+    for it in items:
+        try:
+            item_id = int(it.get("id"))
+        except (TypeError, ValueError):
+            continue
+        price, left, total = it.get("price"), it.get("left"), it.get("total")
+        line = f"**{int(price):,} Robux**" if isinstance(price, (int, float)) and price else "**Free**"
+        if isinstance(total, int) and total:
+            line += f" · {left if isinstance(left, int) else '?'} of {total:,} left"
+        if it.get("creator"):
+            line += f"\nby {str(it['creator'])[:60]}"
+        e = {"title": str(it.get("name", ""))[:100], "url": f"https://www.roblox.com/catalog/{item_id}",
+             "description": line, "color": 0x00B06F}
+        img = str(it.get("image") or "")
+        host = urlparse(img).hostname or ""
+        if img.startswith("https://") and (host == "rbxcdn.com" or host.endswith(".rbxcdn.com")):
+            e["thumbnail"] = {"url": img}
+        embeds.append(e)
+    if not embeds:
+        raise ValueError("No new limiteds to post")
+    for n in range(0, len(embeds), 10):  # Discord: 10 embeds per message
+        body = {"username": "Kuromi's UL", "embeds": embeds[n:n + 10]}
+        if n == 0:
+            body["content"] = f"**New Roblox UGC limited{'s' if len(embeds) > 1 else ''}** · {len(embeds)} just dropped"
+        _post_json(url, body)
+        time.sleep(0.45)
+    return len(embeds)
+
+
 def send_new_cosmetics(url, version, items):
     """Post the cosmetics added in a game update: one embed per item with its icon."""
     embeds = []
@@ -393,6 +425,11 @@ class Handler(BaseHTTPRequestHandler):
                     self.reply(lookups.limited_price(q.get("id", "")))
                 except (OSError, ValueError, KeyError) as e:
                     self.reply({"error": f"Roblox didn't answer ({e})"})
+            elif path in ("/api/rbx/wearing", "/api/rbx/newlimiteds"):
+                try:
+                    self.reply(lookups.avatar_items(q.get("id", "")) if path.endswith("wearing") else lookups.new_limiteds())
+                except (OSError, ValueError, KeyError) as e:
+                    self.reply({"error": f"Roblox didn't answer ({e})"})
             elif path == "/api/fn/cosmetics":
                 self.reply(fortnite.cosmetics(q.get("q", "")))
             elif path == "/api/version":
@@ -475,6 +512,18 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     n = send_shop_list(url, date, items, new_only)
                 return self.reply({"ok": True, "count": n})
+            except ValueError as e:
+                return self.reply({"ok": False, "error": str(e)})
+            except OSError as e:
+                return self.reply({"ok": False, "error": f"Discord didn't accept it ({e})"})
+        if path == "/api/discord/drops":
+            try:
+                body = body if isinstance(body, dict) else {}
+                url = body.get("url")
+                if not isinstance(url, str) or not url.startswith(WEBHOOK_PREFIXES):
+                    raise ValueError("That isn't a Discord webhook URL")
+                items = [i for i in (body.get("items") or [])[:30] if isinstance(i, dict)]
+                return self.reply({"ok": True, "count": send_drops(url, items)})
             except ValueError as e:
                 return self.reply({"ok": False, "error": str(e)})
             except OSError as e:

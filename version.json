@@ -1,6 +1,6 @@
 {
- "version": "2.11.0",
- "notes": "Only one copy of the app runs at a time, the Fortnite key and repo save on paste, fewer error pop-ups, slower Discord name checks to avoid limits, and a lighter, cleaned-up UI file.",
+ "version": "2.12.0",
+ "notes": "Profile Lookup shows everything a player is wearing with prices, and a New UGC limiteds feed that can alert you and post new drops to Discord.",
  "files": [
   "KuromiUL.bat",
   "fortnite.py",

@@ -1360,6 +1360,17 @@
           </div>
           <div class="lim-list" id="limResults"></div>
         </div>
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <h2 style="margin:0">New UGC limiteds</h2>
+            <div class="row" style="gap:16px">
+              <label class="switch" style="margin:0"><input type="checkbox" id="dropAlert"><span class="track"></span>Alert me about new drops</label>
+              <label class="switch" style="margin:0"><input type="checkbox" id="dropPost"><span class="track"></span>Post new drops to Discord</label>
+            </div>
+          </div>
+          <div class="lim-list" id="dropList"></div>
+          <div class="hint">The newest limited accessories in the catalog. With alerts or Discord posts on, it's checked every 5 minutes while the app is open, and new drops post to your main webhook (#limited-drops).</div>
+        </div>
       </section>
 
       <!-- ================= ROBLOX PROFILE ================= -->
@@ -2572,6 +2583,7 @@ async function loadProfile() {
   document.querySelectorAll("#rbxBody .bigstat b[data-v]").forEach(b => { if (b.textContent !== "—") countUp(b, +b.dataset.v); });
   $("rbxCopy").onclick = () => copy(p.name);
   $("rbxSnipe").onclick = () => addWatch([p.name], "roblox");
+  loadWearing(p.id);
   document.querySelectorAll("#rbxBody .hist button").forEach(b => b.onclick = () => { $("rbxName").value = b.textContent; loadProfile(); });
 }
 $("rbxBtn").onclick = loadProfile;
@@ -3259,6 +3271,69 @@ function toastOnce(msg) {
 // save the Fortnite key and update repo as soon as they're pasted (the other actions still run on change)
 $("fnKey").oninput = e => { settings.fnKey = e.target.value.trim(); saveSettings(settings.fnKey ? null : "fnKey"); };
 $("repo").oninput = e => { settings.repo = e.target.value.trim(); saveSettings(settings.repo ? null : "repo"); };
+
+// ================= what a Roblox player is wearing, new UGC limited drops =================
+async function loadWearing(id) {
+  const body = $("rbxBody");
+  body.insertAdjacentHTML("beforeend", `<div class="section-title">Wearing</div><div class="lim-list" id="rbxWearing"><div class="skel" style="height:66px"></div></div>`);
+  const r = await api("/api/rbx/wearing?id=" + encodeURIComponent(id)).catch(() => ({ error: "Lost connection to the app" }));
+  const box = $("rbxWearing");
+  if (!box) return; // another profile was opened meanwhile
+  if (r.error) { box.innerHTML = `<div class="empty">${esc(r.error)}</div>`; return; }
+  if (!r.items.length) { box.innerHTML = `<div class="empty">Not wearing anything from the catalog.</div>`; return; }
+  const total = r.items.reduce((t, i) => t + (i.forSale && i.price ? i.price : 0), 0);
+  box.previousElementSibling.innerHTML = `Wearing <small>${r.items.length} items${total ? ` · ${robux(total)} to buy what's on sale` : ""}</small>`;
+  box.innerHTML = r.items.map(i => `<div class="lim">
+      ${i.image ? `<img src="${esc(i.image)}" alt="">` : `<img alt="">`}
+      <div class="who"><b>${esc(i.name)}</b><span>${esc(i.type)}${i.creator ? " · " + esc(i.creator) : ""}</span></div>
+      <span class="rbx-price">${i.limited ? (i.lowest ? "Limited · " + robux(i.lowest) : "Limited") : i.forSale ? (i.price ? robux(i.price) : "Free") : "Off sale"}</span>
+      <a class="btn small" style="text-decoration:none" target="_blank" href="https://www.roblox.com/catalog/${encodeURIComponent(i.id)}">Open</a></div>`).join("");
+}
+
+Object.assign(settings, Object.assign({ dropAlert: false, dropPost: true, dropSeen: [] }, settings));
+let dropItems = [];
+async function loadDrops(alertNew) {
+  const r = await api("/api/rbx/newlimiteds").catch(() => null);
+  if (!r || r.error) { if (view === "lim") $("dropList").innerHTML = `<div class="empty">${esc(r?.error || "Couldn't load new limiteds")}</div>`; return; }
+  const seen = new Set(settings.dropSeen), hadSeen = settings.dropSeen.length > 0;
+  const fresh = r.items.filter(i => !seen.has(i.id));
+  // the first check only remembers what's there, so old items don't all alert at once
+  if (alertNew && hadSeen && fresh.length && settings.dropPost && settings.webhook)
+    postJSON("/api/discord/drops", { url: settings.webhook, items: fresh.slice(0, 30) })
+      .then(p => { if (!p.ok) toast("Discord: " + p.error, true); }).catch(() => {});
+  if (alertNew && hadSeen && fresh.length && settings.dropAlert) {
+    const msg = fresh.length === 1 ? `New UGC limited: ${fresh[0].name}` : `${fresh.length} new UGC limiteds, e.g. ${fresh[0].name}`;
+    toast(msg); notify("New Roblox limited", msg);
+  }
+  settings.dropSeen = [...new Set([...r.items.map(i => i.id), ...settings.dropSeen])].slice(0, 300);
+  saveSettings();
+  dropItems = r.items;
+  renderDrops(hadSeen ? fresh.map(i => i.id) : []);
+}
+function renderDrops(freshIds = []) {
+  if (!$("dropList")) return;
+  const ago = t => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
+  $("dropList").innerHTML = dropItems.length ? dropItems.map(i => `<div class="lim ${freshIds.includes(i.id) ? "hit" : ""}">
+      ${i.image ? `<img src="${esc(i.image)}" alt="">` : `<img alt="">`}
+      <div class="who"><b>${esc(i.name)}</b><span>${esc(i.creator)}${i.created ? " · " + ago(i.created) : ""}${i.total ? ` · ${fmtNum(i.left)} of ${fmtNum(i.total)} left` : ""}</span></div>
+      <span class="rbx-price">${i.price ? robux(i.price) : "Free"}</span>
+      <a class="btn small" style="text-decoration:none" target="_blank" href="https://www.roblox.com/catalog/${encodeURIComponent(i.id)}">Open</a></div>`).join("")
+    : `<div class="empty">No new limiteds right now.</div>`;
+}
+$("dropAlert").onchange = e => { settings.dropAlert = e.target.checked; saveSettings(); if (settings.dropAlert) loadDrops(false); };
+$("dropPost").onchange = e => { settings.dropPost = e.target.checked; saveSettings(); if (settings.dropPost) loadDrops(false); };
+setInterval(() => { if (settings.dropAlert || settings.dropPost) loadDrops(true); }, 5 * 60000);
+const _go6 = go;
+go = v => { _go6(v); if (v === "lim") { $("dropList").innerHTML = '<div class="skel" style="height:66px"></div>'.repeat(3); loadDrops(true); } };
+const _fill7 = fillSettingsUI;
+let dropsStarted = false;
+fillSettingsUI = () => {
+  _fill7();
+  $("dropAlert").checked = settings.dropAlert; $("dropPost").checked = settings.dropPost;
+  // first check soon after opening, so drops post without visiting the page
+  if (!dropsStarted && settingsLoaded) { dropsStarted = true; setTimeout(() => (settings.dropAlert || settings.dropPost) && loadDrops(true), 10000); }
+};
+
 </script>
 </body>
 </html>

@@ -300,6 +300,49 @@ def limited_price(asset_id):
             "stock": c.get("TotalQuantity"), "rap": rap, "image": image}
 
 
+def avatar_items(user_id):
+    """Everything a player is wearing, with price, sale and limited info for each item."""
+    user_id = int(user_id)
+    assets = _json(f"https://avatar.roblox.com/v1/users/{user_id}/avatar").get("assets", [])
+
+    def details(a):
+        try:
+            d = _json(f"https://economy.roblox.com/v2/assets/{a['id']}/details")
+        except (OSError, ValueError):
+            d = {}
+        c = d.get("CollectiblesItemDetails") or {}
+        return {"id": a["id"], "name": a.get("name", ""), "type": (a.get("assetType") or {}).get("name", ""),
+                "price": d.get("PriceInRobux"), "forSale": bool(d.get("IsForSale")),
+                "limited": bool(d.get("IsLimited") or d.get("IsLimitedUnique") or c.get("IsLimited")),
+                "lowest": c.get("CollectibleLowestResalePrice"), "creator": (d.get("Creator") or {}).get("Name", "")}
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        items = list(pool.map(details, assets[:40]))
+    try:
+        icons = _asset_icons([i["id"] for i in items])
+    except (OSError, ValueError):
+        icons = {}
+    for i in items:
+        i["image"] = icons.get(i["id"])
+    return {"items": items}
+
+
+def new_limiteds():
+    """Newest UGC limited (collectible) accessories in the catalog, newest first."""
+    found = _json("https://catalog.roblox.com/v2/search/items/details?" + urllib.parse.urlencode(
+        {"salesTypeFilter": 2, "SortType": 3, "Category": 1, "limit": 30})).get("data", [])
+    items = sorted((i for i in found if i.get("itemType") == "Asset"),
+                   key=lambda i: i.get("itemCreatedUtc") or "", reverse=True)
+    try:
+        icons = _asset_icons([i["id"] for i in items])
+    except (OSError, ValueError):
+        icons = {}
+    return {"items": [{"id": i["id"], "name": str(i.get("name", "")).strip(), "creator": i.get("creatorName", ""),
+                       "price": i.get("price"), "left": i.get("unitsAvailableForConsumption"),
+                       "total": i.get("totalQuantity"), "created": i.get("itemCreatedUtc"),
+                       "image": icons.get(i["id"])} for i in items]}
+
+
 # ---------------------------------------------------------------- Roblox group names
 def check_group(name):
     """Is a Roblox group (community) name taken? Exact match, ignoring case."""
