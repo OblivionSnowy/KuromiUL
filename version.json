@@ -1,6 +1,6 @@
 {
- "version": "2.13.0",
- "notes": "New Home dashboard, collapsible sidebar, compact mode, smooth page transitions, a notification centre, and your own background picture, GIF or video (up to 15 seconds).",
+ "version": "2.13.1",
+ "notes": "Fairer name rarity: random letters mixed with numbers are no longer marked rare; real words, easy-to-say names and patterns score higher.",
  "files": [
   "KuromiUL.bat",
   "fortnite.py",
