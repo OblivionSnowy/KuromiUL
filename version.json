@@ -1,6 +1,6 @@
 {
- "version": "2.13.1",
- "notes": "Fairer name rarity: random letters mixed with numbers are no longer marked rare; real words, easy-to-say names and patterns score higher.",
+ "version": "2.13.2",
+ "notes": "Removed the bar chart and pentagram lines from the Generate page's live panel.",
  "files": [
   "KuromiUL.bat",
   "fortnite.py",
