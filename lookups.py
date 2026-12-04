@@ -155,6 +155,23 @@ def check_invite(code):
     return (1, f"Used by {r['guild']['name']}") if r["taken"] else (0, "No server uses this invite link")
 
 
+def rgroup_valid(name):
+    """2-50 chars: letters, digits, single spaces and _ ' . & -, no space at either end."""
+    return bool(re.fullmatch(r"[A-Za-z0-9_'.&-]+( [A-Za-z0-9_'.&-]+)*", name)) and 2 <= len(name) <= 50
+
+
+def check_rgroup(name):
+    # shortcut: locked or deleted groups don't show in the lookup, so a "free" name can still be refused on create
+    try:
+        r = check_group(name)
+    except (OSError, ValueError) as e:
+        return None, "Roblox is rate limiting, slowing down" if "429" in str(e) else str(e)
+    if "error" in r:
+        return None, r["error"]
+    g = r.get("group")
+    return (1, f"{g['name']} · {g['members']:,} members") if r["taken"] else (0, "No Roblox group uses this name")
+
+
 def minecraft_valid(name):
     """Java Edition: 3-16 letters, digits, underscore."""
     return bool(re.fullmatch(r"[A-Za-z0-9_]{3,16}", name))

@@ -1,6 +1,6 @@
 {
- "version": "2.13.2",
- "notes": "Removed the bar chart and pentagram lines from the Generate page's live panel.",
+ "version": "2.14.0",
+ "notes": "New Roblox group mode: generate, check and snipe Roblox group names.",
  "files": [
   "KuromiUL.bat",
   "fortnite.py",

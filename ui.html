@@ -1157,6 +1157,7 @@
     <div class="platforms">
       <div class="thumb"></div>
       <button class="plat active" data-p="roblox">R <span>Roblox</span></button>
+      <button class="plat" data-p="rgroup">G <span>Roblox group</span></button>
       <button class="plat" data-p="fortnite">F <span>Fortnite</span></button>
       <button class="plat" data-p="github">G <span>GitHub</span></button>
       <button class="plat" data-p="steam">S <span>Steam</span></button>
@@ -1375,7 +1376,7 @@
         <div class="card">
           <div class="toolbar">
             <input class="input mono" id="filter" placeholder="search saved names…" spellcheck="false">
-            <select id="platFilter"><option value="all">All games</option><option value="roblox">Roblox</option><option value="fortnite">Fortnite</option><option value="github">GitHub</option><option value="steam">Steam</option><option value="discord">Discord</option><option value="snapchat">Snapchat</option><option value="minecraft">Minecraft</option></select>
+            <select id="platFilter"><option value="all">All games</option><option value="roblox">Roblox</option><option value="rgroup">Roblox group</option><option value="fortnite">Fortnite</option><option value="github">GitHub</option><option value="steam">Steam</option><option value="discord">Discord</option><option value="snapchat">Snapchat</option><option value="minecraft">Minecraft</option></select>
             <select id="sort"><option value="new">Newest</option><option value="rarity">Rarest</option><option value="length">Shortest</option><option value="az">A–Z</option></select>
             <button class="btn small" id="recheckBtn"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg>Recheck all</button>
             <button class="btn small ghost" id="exportBtn">Export .txt</button>
@@ -1711,6 +1712,7 @@ function rarity(name) {
 const rarityTag = name => { const r = rarity(name); return `<span class="tag ${r.tier}">${r.label}</span>`; };
 const PLATFORM = {
   roblox: { label: "Roblox", short: "ROBLOX", tag: "rbx", max: 20 },
+  rgroup: { label: "Roblox group", short: "RBX GROUP", tag: "rbx", max: 50, profile: n => "https://www.roblox.com/search/communities?keyword=" + encodeURIComponent(n), taken: "a Roblox group uses this name" },
   fortnite: { label: "Fortnite", short: "FORTNITE", tag: "fn", max: 16 },
   github: { label: "GitHub", short: "GITHUB", tag: "gh", max: 39, profile: n => "https://github.com/" + encodeURIComponent(n), taken: "a GitHub account uses this name" },
   steam: { label: "Steam", short: "STEAM", tag: "st", max: 32, profile: n => "https://steamcommunity.com/id/" + encodeURIComponent(n), taken: "a Steam profile uses this custom URL" },
@@ -2031,7 +2033,7 @@ async function checkOne() {
     lifetime.checked++; bumpStats();
     const P = plat(platform);
     out.innerHTML = `<div class="verdict"><div class="avatar" style="${grad(name)}">${initial(name)}</div>
-      <div class="who"><b>${esc(name)}</b><div class="line">${platTag(platform)}<span class="tag taken">TAKEN</span>${esc(P.taken || "an Epic account uses this name")}</div></div>
+      <div class="who"><b>${esc(name)}</b><div class="line">${platTag(platform)}<span class="tag taken">TAKEN</span>${esc(platform === "rgroup" ? r.message : P.taken || "an Epic account uses this name")}</div></div>
       ${P.profile ? `<a class="btn small" style="text-decoration:none" target="_blank" href="${esc(P.profile(name))}">Profile</a>` : ""}
       <button class="btn small" id="watchOne">${ICON.plus} Snipe</button></div>`;
     $("watchOne").onclick = () => addWatch([name], platform);

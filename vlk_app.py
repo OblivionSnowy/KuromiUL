@@ -102,9 +102,10 @@ def owner_of(name):
 
 
 VALIDATORS = {"fortnite": fortnite.valid, "github": lookups.github_valid, "steam": lookups.steam_valid,
-              "discord": lookups.discord_valid, "snapchat": lookups.snapchat_valid, "invite": lookups.invite_valid, "minecraft": lookups.minecraft_valid}
+              "discord": lookups.discord_valid, "snapchat": lookups.snapchat_valid, "invite": lookups.invite_valid, "minecraft": lookups.minecraft_valid,
+              "rgroup": lookups.rgroup_valid}
 GAMES = {"fortnite": "Fortnite", "github": "GitHub", "steam": "Steam", "discord": "Discord", "snapchat": "Snapchat",
-         "invite": "Discord invite", "minecraft": "Minecraft"}
+         "invite": "Discord invite", "minecraft": "Minecraft", "rgroup": "Roblox group"}
 LOWERCASE = ("discord", "snapchat")  # these store usernames in lowercase only
 
 
@@ -127,6 +128,8 @@ def check_name(name, platform, fn_key):
         return lookups.check_invite(name)
     if platform == "minecraft":
         return lookups.check_minecraft(name)
+    if platform == "rgroup":
+        return lookups.check_rgroup(name)
     return check(name, 0.6)
 
 
