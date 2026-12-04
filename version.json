@@ -1,6 +1,6 @@
 {
- "version": "2.12.0",
- "notes": "Profile Lookup shows everything a player is wearing with prices, and a New UGC limiteds feed that can alert you and post new drops to Discord.",
+ "version": "2.13.0",
+ "notes": "New Home dashboard, collapsible sidebar, compact mode, smooth page transitions, a notification centre, and your own background picture, GIF or video (up to 15 seconds).",
  "files": [
   "KuromiUL.bat",
   "fortnite.py",

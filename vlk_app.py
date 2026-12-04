@@ -5,6 +5,7 @@ The browser can't call Roblox or Fortnite sites directly (CORS), so this small l
 It only listens on 127.0.0.1 and shuts itself down when the window is closed.
 Saved names live in saved_names.json and the sniper list in watchlist.json, next to this file.
 """
+import base64
 import json
 import os
 import shutil
@@ -29,6 +30,35 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 STORES = {"saved": os.path.join(HERE, "saved_names.json"), "watch": os.path.join(HERE, "watchlist.json")}
 RUNNING = os.path.join(HERE, "running.json")  # address of the open app, for a second launch
 LOCK_PORT = 47812  # held while the app runs, so only one copy can
+BG_TYPES = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp", "gif": "image/gif",
+            "mp4": "video/mp4", "webm": "video/webm"}
+BG_MAX_SECONDS = 15.5
+
+
+def bg_kind(data):
+    """File type from its first bytes (never trust the name), or None."""
+    if data.startswith(b"\xff\xd8\xff"):
+        return "jpg"
+    if data.startswith(b"\x89PNG"):
+        return "png"
+    if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
+        return "webp"
+    if data.startswith((b"GIF87a", b"GIF89a")):
+        return "gif"
+    if data[4:8] == b"ftyp":
+        return "mp4"
+    if data.startswith(b"\x1a\x45\xdf\xa3"):
+        return "webm"
+    return None
+
+
+def gif_seconds(data):
+    # shortcut: adds up every frame delay block it finds; a real parser would walk the blocks
+    total, i = 0, data.find(b"\x21\xf9\x04")
+    while i != -1:
+        total += int.from_bytes(data[i + 4:i + 6], "little") or 10  # browsers play 0 as ~0.1 s
+        i = data.find(b"\x21\xf9\x04", i + 6)
+    return total / 100
 SETTINGS = os.path.join(HERE, "settings.json")  # key + webhook live here so they survive restarts
 SECRETS = ("fnKey", "webhook", "repo", "webhookNames", "webhookShop", "webhookNew")
 WEBHOOK_PREFIXES = tuple(f"https://{host}/api/webhooks/" for host in
@@ -373,6 +403,21 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/":
                 with open(os.path.join(HERE, "ui.html"), encoding="utf-8") as f:
                     self.reply(f.read(), "text/html")
+            elif path == "/bg":
+                # your own background picture (kept out of git), or nothing
+                for ext, ctype in BG_TYPES.items():
+                    p = os.path.join(HERE, "background." + ext)
+                    if os.path.exists(p):
+                        with open(p, "rb") as f:
+                            data = f.read()
+                        self.send_response(200)
+                        self.send_header("Content-Type", ctype)
+                        self.send_header("Content-Length", str(len(data)))
+                        self.send_header("Cache-Control", "no-store")
+                        self.end_headers()
+                        self.wfile.write(data)
+                        return
+                self.reply({"error": "no background"}, status=404)
             elif path == "/icon":
                 # your own icon.png wins (kept out of git); otherwise the built-in mascot
                 size = q.get("s", "")
@@ -516,6 +561,30 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply({"ok": False, "error": str(e)})
             except OSError as e:
                 return self.reply({"ok": False, "error": f"Discord didn't accept it ({e})"})
+        if path == "/api/bg":
+            # body: {"data": "data:image/...;base64,..."} to set, or {} to remove
+            body = body if isinstance(body, dict) else {}
+            data, kind = b"", None
+            if body.get("data"):
+                try:
+                    data = base64.b64decode(str(body["data"]).split(",", 1)[-1], validate=True)
+                except ValueError:
+                    return self.reply({"error": "That picture couldn't be read"})
+                kind = bg_kind(data)
+                if not kind:
+                    return self.reply({"error": "Use a JPG, PNG, GIF, WEBP, MP4 or WEBM file"})
+                if len(data) > (8 if kind in ("jpg", "png") else 40) * 1024 * 1024:
+                    return self.reply({"error": "Pictures can be up to 8 MB, animations and videos up to 40 MB"})
+                if kind == "gif" and gif_seconds(data) > BG_MAX_SECONDS:
+                    return self.reply({"error": "Animations can be up to 15 seconds long"})
+            for ext in BG_TYPES:
+                p = os.path.join(HERE, "background." + ext)
+                if os.path.exists(p):
+                    os.remove(p)
+            if data:
+                with open(os.path.join(HERE, "background." + kind), "wb") as f:
+                    f.write(data)
+            return self.reply({"ok": True, "video": kind in ("mp4", "webm")})
         if path == "/api/discord/drops":
             try:
                 body = body if isinstance(body, dict) else {}

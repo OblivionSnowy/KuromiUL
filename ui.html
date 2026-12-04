@@ -1073,6 +1073,71 @@
   .lim .rbx-price { font-weight: 700; white-space: nowrap}
   .lim input { width: 110px}
   .lim.hit { border-color: var(--green)}
+
+  /* ---- home dashboard, mini sidebar, custom background, compact, transitions, notifications ---- */
+  .home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .home-card { cursor: pointer; transition: border-color .15s; }
+  .home-card:hover { border-color: var(--border-hi); }
+  .home-card h2 { display: flex; justify-content: space-between; align-items: baseline; }
+  .home-card h2 small { font-size: 12px; color: var(--muted); font-weight: 500; }
+  .home-big { font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+  .home-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--border); font-size: 13px; }
+  .home-row:first-of-type { border-top: 0; }
+  .home-row img { width: 34px; height: 34px; border-radius: 6px; object-fit: contain; background: var(--surface-3); flex: none; }
+  .home-row b { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+  .home-row span { color: var(--muted); white-space: nowrap; }
+  .home-quick { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+
+  .side-toggle { width: 100%; height: 30px; border-radius: 8px; border: 0; background: transparent; color: var(--muted); cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 0 12px; font: 500 12.5px Figtree, sans-serif; margin-bottom: 4px; }
+  .side-toggle:hover { background: var(--surface-2); }
+  :root.side-mini .side-toggle { justify-content: center; padding: 0; }
+  :root.side-mini .side-toggle span { display: none; }
+  .side-toggle:hover { color: var(--text); }
+  .side-toggle svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; transition: transform .25s; }
+  :root.side-mini .app { grid-template-columns: 68px 1fr; }
+  :root.side-mini .brand > div:last-child, :root.side-mini .nav button > span:not(.count), :root.side-mini .nav-label,
+  :root.side-mini .status #statusText, :root.side-mini .plat span, :root.side-mini .palette-btn span, :root.side-mini .palette-btn kbd,
+  :root.side-mini .session .mini-stats, :root.side-mini .fn-status, :root.side-mini .update-banner { display: none; }
+  :root.side-mini .nav button { justify-content: center; padding: 0; }
+  :root.side-mini .nav .count { position: absolute; top: 2px; right: 2px; margin: 0; }
+  :root.side-mini .platforms { grid-template-columns: 1fr; }
+  :root.side-mini .side-toggle svg { transform: rotate(180deg); }
+
+  :root.has-bg body::before { content: ""; display: block; position: fixed; inset: -40px; z-index: 0; background: var(--bg-img) center / cover no-repeat; filter: blur(var(--bg-blur, 0px)); }
+  :root.has-bg body::after { content: ""; display: block; position: fixed; inset: 0; z-index: 0; background: rgba(0, 0, 0, var(--bg-dim, .5)); }
+  :root.has-bg .side { background: color-mix(in srgb, var(--side) 78%, transparent); }
+  :root.has-bg .main, :root.has-bg .app { background: transparent; }
+  :root.has-bg #night { display: none; }
+  #bgVideo { position: fixed; inset: -40px; z-index: 0; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; filter: blur(var(--bg-blur, 0px)); pointer-events: none; }
+  :root.bg-video body::before { display: none !important; }
+
+  :root.compact .content { padding: 0 18px 18px; }
+  :root.compact .pagehead { padding: 14px 18px 10px; margin-bottom: 12px; }
+  :root.compact .pagehead h1 { font-size: 20px; }
+  :root.compact .card { padding: 11px 12px; }
+  :root.compact .stack, :root.compact .cols { gap: 10px; }
+  :root.compact .nav button { height: 30px; }
+  :root.compact .lim { padding: 5px 8px; }
+  :root.compact .lim img { width: 38px; height: 38px; }
+
+  @keyframes pageIn { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+  .view.active { animation: pageIn .32s cubic-bezier(.2, .8, .2, 1) both; }
+
+  .bell { position: relative; width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .bell:hover { border-color: var(--border-hi); color: var(--text); }
+  .bell svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+  .bell i { position: absolute; top: -5px; right: -5px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 99px; background: var(--accent); color: #fff; font: 700 10.5px/17px Figtree, sans-serif; font-style: normal; text-align: center; }
+  .bell i:empty { display: none; }
+  .note-panel { position: absolute; top: 62px; right: 28px; z-index: 50; width: 340px; max-height: 60vh; overflow: auto; background: var(--surface); border: 1px solid var(--border-hi); border-radius: var(--r-lg); box-shadow: 0 14px 40px rgba(0, 0, 0, .45); display: none; }
+  .note-panel.open { display: block; animation: pageIn .2s ease both; }
+  .note-panel header { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 13px; position: sticky; top: 0; background: var(--surface); }
+  .note { display: flex; gap: 9px; padding: 9px 12px; border-bottom: 1px solid var(--border); font-size: 12.5px; }
+  .note em { font-style: normal; color: var(--green); flex: none; }
+  .note.err em { color: var(--red); }
+  .note span { flex: 1; min-width: 0; }
+  .note small { color: var(--muted); white-space: nowrap; }
+  .note-empty { padding: 22px 12px; text-align: center; color: var(--muted); font-size: 13px; }
+  .pagehead { position: relative; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important} }
 </style>
 </head>
@@ -1098,9 +1163,13 @@
       <button class="plat" data-p="minecraft">M <span>Minecraft</span></button>
     </div>
 
+    <nav class="nav">
+      <button data-view="home" title="Home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>Home</span></button>
+    </nav>
+
     <div class="nav-label">Usernames</div>
     <nav class="nav">
-      <button data-view="gen" class="active" title="Generate"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Generate</span></button>
+      <button data-view="gen" title="Generate"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Generate</span></button>
       <button data-view="check" title="Check"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Check</span></button>
       <button data-view="saved" title="Saved"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>Saved</span><span class="count" id="savedCount">0</span></button>
       <button data-view="sniper" title="Name Sniper"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.5"/></svg><span>Name Sniper</span><span class="count" id="watchCount">0</span></button>
@@ -1123,6 +1192,7 @@
     </nav>
 
     <div class="side-foot">
+      <button class="side-toggle" id="sideToggle" title="Shrink sidebar"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>Collapse sidebar</span></button>
       <nav class="nav">
         <button data-view="settings" title="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Settings</span></button>
       </nav>
@@ -1138,12 +1208,27 @@
   <main class="main">
     <header class="pagehead" id="pagehead">
       <div><h1 id="pageTitle">Generate</h1><p id="pageSub">Make names and find the free ones</p></div>
-      <div class="actions" id="pageActions"></div>
+      <div class="row" style="gap:8px;margin:0 0 0 auto;align-items:center">
+        <div class="actions" id="pageActions"></div>
+        <button class="bell" id="bellBtn" title="Notifications"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><i id="bellCount"></i></button>
+      </div>
+      <div class="note-panel" id="notePanel"><header>Notifications <button class="btn small" id="noteClear">Clear</button></header><div id="noteList"></div></div>
     </header>
 
     <div class="content" id="content">
+      <!-- ================= HOME ================= -->
+      <section class="view" id="view-home">
+        <div class="home-quick">
+          <button class="btn accent" data-go="gen">Find free names</button>
+          <button class="btn" data-go="check">Check a name</button>
+          <button class="btn" data-go="shop">Item Shop</button>
+          <button class="btn" data-go="lim">Limited prices</button>
+        </div>
+        <div class="home-grid" id="homeGrid"></div>
+      </section>
+
       <!-- ================= GENERATE ================= -->
-      <section class="view active" id="view-gen">
+      <section class="view" id="view-gen">
         <div class="cols">
           <div class="stack">
             <div class="card">
@@ -1458,6 +1543,11 @@
                 <div class="opts" id="bgOpts"><button data-v="dark">Dark</button><button data-v="midnight">Midnight</button><button data-v="oled">OLED</button></div></div>
               <div class="setting"><div><b>Size</b><span>Scale the whole app</span></div>
                 <div class="opts" id="scaleOpts"><button data-v="0.9">Small</button><button data-v="1">Normal</button><button data-v="1.1">Large</button></div></div>
+              <div class="setting"><div><b>Background picture</b><span id="bgPicNote">A picture, GIF or video (up to 15 s) behind the app</span></div>
+                <div class="row" style="margin:0;gap:6px"><button class="btn small" id="bgPick">Choose…</button><button class="btn small" id="bgRemove">Remove</button><input type="file" id="bgFile" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" hidden></div></div>
+              <div class="setting"><div><b>Picture blur</b><span id="bgBlurVal">0 px</span></div><input type="range" id="bgBlur" min="0" max="24" step="1" style="max-width:160px"></div>
+              <div class="setting"><div><b>Picture darkness</b><span id="bgDimVal">50%</span></div><input type="range" id="bgDim" min="0" max="90" step="5" style="max-width:160px"></div>
+              <div class="setting"><div><b>Compact mode</b><span>Tighter spacing so more fits on screen</span></div><label class="switch"><input type="checkbox" id="compactOn"><span class="track"></span></label></div>
               <div class="setting"><div><b>Background glow</b><span>The soft moving colours</span></div><label class="switch"><input type="checkbox" id="glowOn"><span class="track"></span></label></div>
               <div class="setting"><div><b>Reduce motion</b><span>Turn off animations</span></div><label class="switch"><input type="checkbox" id="calmOn"><span class="track"></span></label></div>
             </div>
@@ -3334,6 +3424,159 @@ fillSettingsUI = () => {
   if (!dropsStarted && settingsLoaded) { dropsStarted = true; setTimeout(() => (settings.dropAlert || settings.dropPost) && loadDrops(true), 10000); }
 };
 
+
+// ================= home, mini sidebar, background picture, compact mode, notification centre =================
+PAGES.home = ["Home", "Everything at a glance"];
+Object.assign(settings, Object.assign({ sideMini: false, compact: false, bgPic: 0, bgVideo: false, bgBlur: 6, bgDim: 50 }, settings));
+$("calmOn").addEventListener("change", () => applyBg()); // pause a background video with reduce motion
+const rootEl = document.documentElement;
+
+// ---- notification centre: every pop-up is also kept here
+let notes = [];
+try { notes = JSON.parse(localStorage.getItem("kul-notes") || "[]"); } catch (e) { notes = []; }
+let unread = 0;
+const _toastBase = toast;
+toast = (msg, error) => {
+  _toastBase(msg, error);
+  notes.unshift({ msg: String(msg), err: !!error, t: Date.now() });
+  notes = notes.slice(0, 60);
+  try { localStorage.setItem("kul-notes", JSON.stringify(notes)); } catch (e) {}
+  if (!$("notePanel").classList.contains("open")) unread++;
+  renderNotes();
+};
+function renderNotes() {
+  $("bellCount").textContent = unread ? (unread > 9 ? "9+" : unread) : "";
+  const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "now" : m < 60 ? m + "m" : m < 1440 ? Math.round(m / 60) + "h" : Math.round(m / 1440) + "d"; };
+  $("noteList").innerHTML = notes.length ? notes.map(n => `<div class="note ${n.err ? "err" : ""}"><em>${n.err ? "!" : "✓"}</em><span>${esc(n.msg)}</span><small>${ago(n.t)}</small></div>`).join("")
+    : `<div class="note-empty">Nothing yet. Alerts and messages show up here.</div>`;
+}
+$("bellBtn").onclick = e => {
+  e.stopPropagation();
+  const open = $("notePanel").classList.toggle("open");
+  if (open) { unread = 0; renderNotes(); }
+};
+$("noteClear").onclick = e => { e.stopPropagation(); notes = []; try { localStorage.removeItem("kul-notes"); } catch (err) {} renderNotes(); };
+document.addEventListener("click", e => { if (!e.target.closest("#notePanel, #bellBtn")) $("notePanel").classList.remove("open"); });
+renderNotes();
+
+// ---- collapsible sidebar
+function applySide() {
+  rootEl.classList.toggle("side-mini", !!settings.sideMini);
+  $("sideToggle").title = settings.sideMini ? "Expand sidebar" : "Shrink sidebar";
+  setTimeout(() => { if (typeof movePlatThumb === "function") movePlatThumb(); }, 60);
+}
+$("sideToggle").onclick = () => { settings.sideMini = !settings.sideMini; saveSettings(); applySide(); };
+
+// ---- compact mode
+$("compactOn").onchange = e => { settings.compact = e.target.checked; saveSettings(); rootEl.classList.toggle("compact", settings.compact); };
+
+// ---- background picture (saved next to the app, never uploaded)
+function applyBg() {
+  rootEl.classList.toggle("has-bg", !!settings.bgPic);
+  const isVideo = !!settings.bgPic && !!settings.bgVideo;
+  rootEl.classList.toggle("bg-video", isVideo);
+  let vid = $("bgVideo");
+  if (isVideo) {
+    if (!vid) { vid = Object.assign(document.createElement("video"), { id: "bgVideo", muted: true, loop: true, autoplay: true, playsInline: true }); document.body.prepend(vid); }
+    const src = `/bg?v=${settings.bgPic}`;
+    if (!vid.src.endsWith(src)) vid.src = src;
+    settings.calm ? vid.pause() : vid.play().catch(() => {});
+  } else if (vid) vid.remove();
+  if (settings.bgPic && !isVideo) rootEl.style.setProperty("--bg-img", `url("/bg?v=${settings.bgPic}")`);
+  rootEl.style.setProperty("--bg-blur", settings.bgBlur + "px");
+  rootEl.style.setProperty("--bg-dim", settings.bgDim / 100);
+  $("bgBlurVal").textContent = settings.bgBlur + " px";
+  $("bgDimVal").textContent = settings.bgDim + "%";
+  $("bgPicNote").textContent = settings.bgPic ? (settings.bgVideo ? "Video set" : "Picture set") : "A picture, GIF or video (up to 15 s) behind the app";
+}
+$("bgPick").onclick = () => $("bgFile").click();
+$("bgFile").onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  const moving = /^(video\/|image\/gif)/.test(file.type);
+  if (file.size > (moving ? 40 : 8) * 1024 * 1024) return toast(moving ? "Animations and videos can be up to 40 MB" : "Pictures can be up to 8 MB", true);
+  if (file.type.startsWith("video/")) {
+    // check the length before uploading (GIF lengths are checked by the app itself)
+    const secs = await new Promise(res => {
+      const v = document.createElement("video"), url = URL.createObjectURL(file);
+      v.preload = "metadata"; v.onloadedmetadata = () => { URL.revokeObjectURL(url); res(v.duration); }; v.onerror = () => { URL.revokeObjectURL(url); res(NaN); };
+      v.src = url;
+    });
+    if (!isFinite(secs)) return toast("That video can't be played here. Try an MP4 or WEBM.", true);
+    if (secs > 15.5) return toast(`That video is ${Math.round(secs)} seconds. Backgrounds can be up to 15 seconds.`, true);
+  }
+  const reader = new FileReader();
+  reader.onload = async () => {
+    const r = await postJSON("/api/bg", { data: reader.result }).catch(() => ({ error: "Lost connection to the app" }));
+    if (r.error) return toast(r.error, true);
+    settings.bgPic = Date.now(); settings.bgVideo = !!r.video; saveSettings(); applyBg();
+    toast(r.video ? "Background video set" : "Background set");
+  };
+  reader.readAsDataURL(file);
+};
+$("bgRemove").onclick = async () => {
+  await postJSON("/api/bg", {}).catch(() => {});
+  settings.bgPic = 0; saveSettings(); applyBg();
+};
+$("bgBlur").oninput = e => { settings.bgBlur = +e.target.value; applyBg(); saveSettings(); };
+$("bgDim").oninput = e => { settings.bgDim = +e.target.value; applyBg(); saveSettings(); };
+
+// ---- home dashboard
+async function loadHome() {
+  const grid = $("homeGrid");
+  const card = (go, title, sub, body) => `<div class="card home-card" data-go="${go}"><h2>${title}<small>${sub}</small></h2>${body}</div>`;
+  // names: what's saved and what the sniper is doing
+  const recent = [...saved.items].sort((a, b) => (b.found || 0) - (a.found || 0)).slice(0, 5);
+  const freed = watch.items.filter(w => w.status === "free");
+  const parts = [
+    card("saved", "Free names", `${saved.items.length} saved`, recent.length
+      ? recent.map(n => `<div class="home-row">${platTag(n.platform || "roblox")}<b>${esc(n.name)}</b><span>${rarity(n.name).label}</span></div>`).join("")
+      : `<p class="hint" style="margin:0">None yet. Press "Find free names" to start.</p>`),
+    card("sniper", "Name Sniper", `${watch.items.length} watched`,
+      `<div class="home-big">${freed.length}</div><p class="hint" style="margin:0">${freed.length ? `free now: ${freed.slice(0, 3).map(w => esc(w.name)).join(", ")}` : "names free right now"}</p>`),
+    `<div class="card home-card" data-go="shop" id="homeShop"><h2>Item Shop<small>loading…</small></h2><div class="skel" style="height:90px"></div></div>`,
+    `<div class="card home-card" data-go="lim" id="homeDrops"><h2>New UGC limiteds<small>loading…</small></h2><div class="skel" style="height:90px"></div></div>`,
+    card("news", "Fortnite", versionData ? "v" + esc(versionData.version) : "",
+      `<p class="hint" style="margin:0">${$("fnStatus").innerHTML.replace(/<i><\/i>/, "")}</p>`),
+  ];
+  grid.innerHTML = parts.join("");
+  // shop: leaving soon and wishlist hits
+  try {
+    if (!shopData) { const d = await api("/api/fn/shop"); if (!d.error) shopData = d; }
+    const el = $("homeShop");
+    if (el && shopData) {
+      const leaving = shopData.entries.filter(o => leavesIn(o)).slice(0, 4);
+      const wished = shopData.entries.filter(o => isWished(o.name));
+      el.innerHTML = `<h2>Item Shop<small>${shopData.entries.length} items today</small></h2>`
+        + (wished.length ? `<p class="hint" style="margin:0 0 6px;color:var(--gold)">♥ On your wishlist: ${wished.slice(0, 3).map(o => esc(o.name)).join(", ")}</p>` : "")
+        + (leaving.length ? leaving.map(o => `<div class="home-row"><img src="${esc(o.thumb || o.image)}" alt=""><b>${esc(o.name)}</b><span>${leavesIn(o)}</span></div>`).join("")
+          : `<p class="hint" style="margin:0">Nothing leaves in the next 24 hours.</p>`);
+    }
+  } catch (e) {}
+  // drops
+  const r = await api("/api/rbx/newlimiteds").catch(() => null);
+  const el = $("homeDrops");
+  if (el && r && !r.error) {
+    el.innerHTML = `<h2>New UGC limiteds<small>newest first</small></h2>` + r.items.slice(0, 4).map(i => `<div class="home-row">${i.image ? `<img src="${esc(i.image)}" alt="">` : ""}<b>${esc(i.name)}</b><span>${i.price ? robux(i.price) : "Free"}</span></div>`).join("");
+  } else if (el) el.innerHTML = `<h2>New UGC limiteds</h2><p class="hint" style="margin:0">Couldn't load right now.</p>`;
+}
+document.addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g && !e.target.closest("a, .icon-btn")) go(g.dataset.go); });
+
+const _go8 = go;
+go = v => { _go8(v); if (v === "home") loadHome(); };
+
+const _fill8 = fillSettingsUI;
+let uiStarted = false;
+fillSettingsUI = () => {
+  _fill8();
+  $("compactOn").checked = settings.compact; rootEl.classList.toggle("compact", !!settings.compact);
+  $("bgBlur").value = settings.bgBlur; $("bgDim").value = settings.bgDim;
+  applySide(); applyBg();
+  if (!uiStarted && settingsLoaded) { uiStarted = true; if (view === "home") loadHome(); } // saved lists are loaded now
+};
+go("home");
+setTimeout(() => view === "home" && loadHome(), 2000); // saved names and the sniper list arrive a moment after start
 </script>
 </body>
 </html>
