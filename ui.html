@@ -1140,6 +1140,29 @@
   .pagehead { position: relative; }
   /* the live panel's bar chart and pentagram lines are switched off */
   .reel .spark, .reel .sigil { display: none !important; }
+  /* ---- player stats, trade calculator ---- */
+  .stat-big { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 14px}
+  .stat-big div { background: var(--surface-2); border: 1px solid var(--border); border-top: 3px solid var(--accent); border-radius: var(--r); padding: 12px 14px}
+  .stat-big b { display: block; font-size: 24px; line-height: 1.2}
+  .stat-big span { font-size: 12px; color: var(--muted)}
+  .stat-table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px}
+  .stat-table th { text-align: left; color: var(--muted); font-weight: 600; padding: 6px 8px}
+  .stat-table td { padding: 8px; border-top: 1px solid var(--border); font-weight: 600; font-variant-numeric: tabular-nums}
+  .trade { display: grid; grid-template-columns: 1fr 1fr; gap: 16px}
+  .trade .side { display: flex; flex-direction: column; gap: 8px; min-width: 0}
+  .trade-results, .trade-items { display: flex; flex-direction: column; gap: 6px}
+  .trade-results:empty, .trade-items:empty, .trade-total:empty, .trade-verdict:empty { display: none}
+  .trade-results .lim { cursor: pointer}
+  .trade-results .lim:hover { border-color: var(--accent)}
+  .trade-total { font-weight: 700}
+  .trade-verdict { margin-top: 14px; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px}
+  @media (max-width: 720px) { .stat-big { grid-template-columns: repeat(2, 1fr)} .trade { grid-template-columns: 1fr} }
+
+  /* ---- badge check ---- */
+  a.badge { text-decoration: none}
+  .badge.no img { filter: grayscale(1); opacity: .35}
+  .badge.no span { opacity: .6}
+
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important} }
 </style>
 </head>
@@ -1181,6 +1204,7 @@
     <div class="nav-label">Roblox</div>
     <nav class="nav">
       <button data-view="rbx" title="Profile Lookup"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profile Lookup</span></button>
+      <button data-view="rgrp" title="Group Lookup"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 1.8 6 5.5"/></svg><span>Group Lookup</span></button>
       <button data-view="lim" title="Limited prices"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg><span>Limited prices</span></button>
     </nav>
 
@@ -1188,6 +1212,7 @@
     <nav class="nav">
       <button data-view="shop" title="Item Shop"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Item Shop</span></button>
       <button data-view="cos" title="Cosmetics"><svg viewBox="0 0 24 24"><path d="M8 4l4 2 4-2 4 4-3 3v9H7v-9L4 8z"/></svg><span>Cosmetics</span></button>
+      <button data-view="fnstats" title="Player stats"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Player stats</span></button>
       <button data-view="rand" title="Random loadout"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.3"/><circle cx="16" cy="16" r="1.3"/><circle cx="12" cy="12" r="1.3"/></svg><span>Random loadout</span></button>
       <button data-view="newcos" title="New cosmetics"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 9l-4.5 3.8L17 19l-5-3.2L7 19l1.5-6.2L4 9l5.8-.4z"/></svg><span>New cosmetics</span></button>
       <button data-view="map" title="Map"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Map</span></button>
@@ -1354,6 +1379,14 @@
               <div class="result" id="inviteResult"></div>
               <div class="hint">A free code means no server uses it right now. Custom vanity links need a server at Boost Level 3.</div>
             </div>
+            <div class="card">
+              <h2><svg viewBox="0 0 24 24"><circle cx="15.5" cy="8.5" r="3.5"/><circle cx="8" cy="16" r="2.5"/><path d="M10.2 14.8l3-3.2M2 13l4 1.6"/></svg>Steam profile</h2>
+              <div class="row">
+                <input class="input mono" id="steamQ" placeholder="Steam name, ID or profile link" spellcheck="false">
+                <button class="btn accent" id="steamBtn">Look up</button>
+              </div>
+              <div class="result" id="steamResult"></div>
+            </div>
           </div>
           <div class="stack">
             <div class="card">
@@ -1449,6 +1482,27 @@
           <div class="lim-list" id="limResults"></div>
         </div>
         <div class="card">
+          <h2>Trade calculator</h2>
+          <div class="trade">
+            <div class="side" data-side="give">
+              <b>You give</b>
+              <input class="input" placeholder="add an item: name or acronym, e.g. valk, CF" spellcheck="false">
+              <div class="trade-results"></div>
+              <div class="trade-items"></div>
+              <div class="trade-total"></div>
+            </div>
+            <div class="side" data-side="get">
+              <b>You get</b>
+              <input class="input" placeholder="add an item: name or acronym, e.g. valk, CF" spellcheck="false">
+              <div class="trade-results"></div>
+              <div class="trade-items"></div>
+              <div class="trade-total"></div>
+            </div>
+          </div>
+          <div class="trade-verdict" id="tradeVerdict"></div>
+          <div class="hint">Values from Rolimons, for classic Roblox limiteds (UGC limiteds have no value there). Items without a Rolimons value use their average sale price. Up to 4 items each side, like a real trade.</div>
+        </div>
+        <div class="card">
           <div class="row" style="justify-content:space-between">
             <h2 style="margin:0">New UGC limiteds</h2>
             <div class="row" style="gap:16px">
@@ -1459,6 +1513,17 @@
           <div class="lim-list" id="dropList"></div>
           <div class="hint">The newest limited accessories in the catalog. With alerts or Discord posts on, it's checked every 5 minutes while the app is open, and new drops post to your main webhook (#limited-drops).</div>
         </div>
+      </section>
+
+      <!-- ================= ROBLOX GROUP LOOKUP ================= -->
+      <section class="view" id="view-rgrp">
+        <div class="card" style="margin-bottom:16px">
+          <div class="row">
+            <input class="input" id="grpQ" placeholder="group name, ID or link" spellcheck="false">
+            <button class="btn accent" id="grpBtn"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Look up</button>
+          </div>
+        </div>
+        <div id="grpBody"></div>
       </section>
 
       <!-- ================= ROBLOX PROFILE ================= -->
@@ -1484,6 +1549,18 @@
         </div>
         <div id="cosDetail"></div>
         <div class="cos-grid" id="cosGrid"></div>
+      </section>
+
+      <!-- ================= PLAYER STATS ================= -->
+      <section class="view" id="view-fnstats">
+        <div class="card">
+          <div class="row">
+            <input class="input" id="statsName" placeholder="Epic name, e.g. Ninja" spellcheck="false">
+            <button class="btn accent" id="statsBtn"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Look up</button>
+          </div>
+          <div class="hint">Battle Royale wins, K/D and matches from Epic. Creative and practice modes don't count. Players with private stats can't be looked up.</div>
+        </div>
+        <div id="statsBody"></div>
       </section>
 
       <!-- ================= RANDOM LOADOUT ================= -->
@@ -1537,6 +1614,8 @@
               <div class="setting"><div><b>Sound on find</b><span>Plays a ding when a free name turns up</span></div><label class="switch"><input type="checkbox" id="sound"><span class="track"></span></label></div>
               <div class="setting"><div><b>Auto-save free names</b><span>Adds every free name to Saved</span></div><label class="switch"><input type="checkbox" id="autosave"><span class="track"></span></label></div>
               <div class="setting"><div><b>Windows notifications</b><span>Pop-up alerts from the Name Sniper</span></div><label class="switch"><input type="checkbox" id="notify"><span class="track"></span></label></div>
+              <div class="setting"><div><b>Start page</b><span>The page the app opens on</span></div><select id="startPage" style="width:auto"></select></div>
+              <div class="setting"><div><b>Sidebar sections</b><span>Click to hide the ones you don't use</span></div><div class="opts" id="navSecOpts"></div></div>
             </div>
             <div class="card">
               <h2>Appearance</h2>
@@ -2671,6 +2750,7 @@ async function loadProfile() {
           <a class="btn accent" style="text-decoration:none" target="_blank" href="https://www.roblox.com/users/${encodeURIComponent(p.id)}/profile">Open on Roblox</a>
           <button class="btn" id="rbxCopy">${ICON.copy} Copy username</button>
           <button class="btn" id="rbxSnipe">${ICON.plus} Snipe name</button>
+          <button class="btn" id="rbxCard">Post card to Discord</button>
         </div>
         ${p.history?.length ? `<div class="hist">Past names:${p.history.map(h => `<button>${esc(h)}</button>`).join("")}</div>` : ""}
       </div>
@@ -2683,7 +2763,8 @@ async function loadProfile() {
   document.querySelectorAll("#rbxBody .bigstat b[data-v]").forEach(b => { if (b.textContent !== "—") countUp(b, +b.dataset.v); });
   $("rbxCopy").onclick = () => copy(p.name);
   $("rbxSnipe").onclick = () => addWatch([p.name], "roblox");
-  loadWearing(p.id);
+  $("rbxCard").onclick = () => postRbxCard(p.name);
+  loadWearing(p.id); loadInvValue(p.id); badgeBox(p.id);
   document.querySelectorAll("#rbxBody .hist button").forEach(b => b.onclick = () => { $("rbxName").value = b.textContent; loadProfile(); });
 }
 $("rbxBtn").onclick = loadProfile;
@@ -3263,6 +3344,8 @@ function serverCard(g) {
 }
 
 // ---- Roblox limited prices
+// Rolimons' value, demand and trend; "projected" means the average price was pushed up and can't be trusted
+const roliText = r => r ? ` · value ${robux(r.value || r.worth)}${r.demand ? " · " + r.demand.toLowerCase() + " demand" : ""}${r.trend ? " · " + r.trend.toLowerCase() : ""}${r.projected ? " · projected" : ""}` : "";
 let limResults = [];
 async function searchLimiteds() {
   const q = $("limQ").value.trim();
@@ -3273,7 +3356,7 @@ async function searchLimiteds() {
   limResults = r.items;
   $("limResults").innerHTML = limResults.length ? limResults.map((it, i) => `<div class="lim">
       ${it.image ? `<img src="${esc(it.image)}" alt="">` : `<img alt="">`}
-      <div class="who"><b>${esc(it.name)}</b><span>${it.roblox ? "Roblox limited" : "UGC limited · " + esc(it.creator)}</span></div>
+      <div class="who"><b>${esc(it.name)}</b><span>${it.roblox ? "Roblox limited" : "UGC limited · " + esc(it.creator)}${roliText(it.roli)}</span></div>
       <span class="rbx-price" title="Cheapest reseller right now">${robux(it.lowest)}</span>
       <button class="btn small" data-track="${i}">${settings.rbxTrack.some(t => t.id === it.id) ? "Tracking" : ICON.plus + " Track"}</button></div>`).join("")
     : `<div class="empty">No limiteds called "${esc(q)}"</div>`;
@@ -3295,7 +3378,7 @@ function renderTracked() {
   const list = settings.rbxTrack;
   $("limTracked").innerHTML = list.length ? list.map((t, i) => `<div class="lim ${t.target && t.lowest != null && t.lowest <= t.target ? "hit" : ""}">
       ${t.image ? `<img src="${esc(t.image)}" alt="">` : `<img alt="">`}
-      <div class="who"><b>${esc(t.name)}</b><span>Cheapest ${robux(t.lowest)} · average sale ${robux(t.rap)}</span></div>
+      <div class="who"><b>${esc(t.name)}</b><span>Cheapest ${robux(t.lowest)} · average sale ${robux(t.rap)}${roliText(t.roli)}</span></div>
       <label class="hint" style="margin:0">Alert at or below</label>
       <input class="input mono" type="number" min="0" data-target="${i}" value="${t.target || ""}" placeholder="R$">
       <a class="btn small" style="text-decoration:none" target="_blank" href="https://www.roblox.com/catalog/${encodeURIComponent(t.id)}">Open</a>
@@ -3329,7 +3412,7 @@ function checkPriceAlert(t) {
 async function refreshPrice(t) {
   const r = await api("/api/rbx/price?id=" + encodeURIComponent(t.id)).catch(() => null);
   if (!r || r.error) return;
-  Object.assign(t, { lowest: r.lowest, rap: r.rap, image: r.image || t.image, name: r.name || t.name });
+  Object.assign(t, { lowest: r.lowest, rap: r.rap, image: r.image || t.image, name: r.name || t.name, roli: r.roli || null });
   checkPriceAlert(t);
 }
 async function refreshPrices() {
@@ -3388,6 +3471,23 @@ async function loadWearing(id) {
       <div class="who"><b>${esc(i.name)}</b><span>${esc(i.type)}${i.creator ? " · " + esc(i.creator) : ""}</span></div>
       <span class="rbx-price">${i.limited ? (i.lowest ? "Limited · " + robux(i.lowest) : "Limited") : i.forSale ? (i.price ? robux(i.price) : "Free") : "Off sale"}</span>
       <a class="btn small" style="text-decoration:none" target="_blank" href="https://www.roblox.com/catalog/${encodeURIComponent(i.id)}">Open</a></div>`).join("");
+}
+
+// limiteds a player owns, valued with Rolimons
+async function loadInvValue(id) {
+  $("rbxBody").insertAdjacentHTML("beforeend", `<div class="section-title">Inventory value</div><div class="lim-list" id="rbxInv"><div class="skel" style="height:66px"></div></div>`);
+  const r = await api("/api/rbx/invvalue?id=" + encodeURIComponent(id)).catch(() => ({ error: "Lost connection to the app" }));
+  const box = $("rbxInv");
+  if (!box) return; // another profile was opened meanwhile
+  if (r.error) { box.innerHTML = `<div class="empty">${esc(r.error)}</div>`; return; }
+  if (!r.count) { box.innerHTML = `<div class="empty">Doesn't own any limiteds.</div>`; return; }
+  box.previousElementSibling.innerHTML = `Inventory value <small>${robux(r.value)}${r.capped ? "+" : ""} · RAP ${robux(r.rap)} · ${fmtNum(r.count)}${r.capped ? "+" : ""} limited${r.count === 1 ? "" : "s"}</small>`;
+  box.innerHTML = r.top.map(i => `<div class="lim">
+      ${i.image ? `<img src="${esc(i.image)}" alt="">` : `<img alt="">`}
+      <div class="who"><b>${esc(i.name)}</b><span>${i.serial ? "#" + fmtNum(i.serial) + " · " : ""}RAP ${robux(i.rap)}${i.demand ? " · " + i.demand.toLowerCase() + " demand" : ""}${i.projected ? " · projected" : ""}</span></div>
+      <span class="rbx-price" title="Rolimons value, or average sale price">${robux(i.worth)}</span>
+      <a class="btn small" style="text-decoration:none" target="_blank" href="https://www.roblox.com/catalog/${encodeURIComponent(i.id)}">Open</a></div>`).join("")
+    + (r.count > r.top.length ? `<div class="hint">Top ${r.top.length} by value. <a target="_blank" href="https://www.rolimons.com/player/${encodeURIComponent(id)}">See all on Rolimons</a></div>` : "");
 }
 
 Object.assign(settings, Object.assign({ dropAlert: false, dropPost: true, dropSeen: [] }, settings));
@@ -3587,6 +3687,202 @@ fillSettingsUI = () => {
 };
 go("home");
 setTimeout(() => view === "home" && loadHome(), 2000); // saved names and the sniper list arrive a moment after start
+
+// ================= Fortnite player stats =================
+PAGES.fnstats = ["Player stats", "Fortnite Battle Royale stats for any player"];
+let statsData = null;
+async function lookupStats() {
+  const name = $("statsName").value.trim();
+  if (!name) return;
+  if (!settings.fnKey) return toast("Add your free Fortnite API key in Settings first", true);
+  $("statsBody").innerHTML = '<div class="card"><div class="skel" style="height:150px"></div></div>';
+  const r = await api("/api/fn/stats?name=" + encodeURIComponent(name)).catch(() => ({ error: "Lost connection to the app" }));
+  if (r.error) { statsData = null; $("statsBody").innerHTML = `<div class="card empty">${esc(r.error)}</div>`; return; }
+  statsData = r;
+  const o = r.overall;
+  $("statsBody").innerHTML = `<div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div><h2 style="margin:0">${esc(r.name)}</h2><span class="hint" style="margin:0">${r.level ? "Level " + r.level + " · " : ""}${fmtNum(Math.round(o.minutes / 60))} hours in matches</span></div>
+      <button class="btn" id="statsPost">Post to Discord</button>
+    </div>
+    <div class="stat-big">${[["Wins", fmtNum(o.wins)], ["Win rate", o.winRate + "%"], ["K/D", o.kd], ["Kills", fmtNum(o.kills)], ["Matches", fmtNum(o.matches)]]
+      .map(([label, v]) => `<div><b>${v}</b><span>${label}</span></div>`).join("")}</div>
+    <table class="stat-table"><tr><th>Mode</th><th>Wins</th><th>Win rate</th><th>K/D</th><th>Kills</th><th>Matches</th></tr>
+      ${Object.entries(r.modes).map(([mode, m]) => `<tr><td>${mode}</td><td>${fmtNum(m.wins)}</td><td>${m.winRate}%</td><td>${m.kd}</td><td>${fmtNum(m.kills)}</td><td>${fmtNum(m.matches)}</td></tr>`).join("")}
+    </table></div>`;
+  $("statsPost").onclick = postStats;
+}
+async function postStats() {
+  if (!statsData) return;
+  const url = hook("shop"); // Fortnite posts go to the Item Shop channel
+  if (!url) return toast("Add your Discord webhook in Settings first", true);
+  toast("Posting the stats card to Discord…");
+  // the server looks the stats up again (cached), so it needs the Fortnite key header too
+  const r = await fetch("/api/discord/stats", {
+    method: "POST", headers: { "Content-Type": "application/json", "X-VLK": "1", "X-FN-Key": settings.fnKey },
+    body: JSON.stringify({ url, name: statsData.name }),
+  }).then(x => x.json()).catch(() => ({ ok: false, error: "app not reachable" }));
+  toast(r.ok ? `Posted ${statsData.name}'s stats to Discord` : "Discord: " + r.error, !r.ok);
+}
+$("statsBtn").onclick = lookupStats;
+$("statsName").onkeydown = e => { if (e.key === "Enter") lookupStats(); };
+
+// ================= Roblox trade calculator (Rolimons values) =================
+const trade = { give: [], get: [] }, tradeFound = { give: [], get: [] };
+const tradeWorth = it => it.value || it.worth || it.rap || 0;
+const tradeSum = side => trade[side].reduce((a, it) => a + tradeWorth(it), 0);
+const tradeRow = (it, attr) => `<div class="lim" ${attr}>${it.image ? `<img src="${esc(it.image)}" alt="">` : `<img alt="">`}
+  <div class="who"><b>${esc(it.name)}${it.acronym ? ` <span style="font-weight:400">(${esc(it.acronym)})</span>` : ""}</b>
+  <span>${robux(tradeWorth(it))}${it.demand ? " · " + it.demand.toLowerCase() + " demand" : ""}${it.projected ? " · projected" : ""}</span></div>`;
+function renderTrade() {
+  for (const side of ["give", "get"]) {
+    const box = document.querySelector(`.trade [data-side="${side}"]`);
+    box.querySelector(".trade-items").innerHTML = trade[side].map((it, i) =>
+      tradeRow(it, "") + `<button class="icon-btn" data-rm="${i}" title="Remove"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>`).join("");
+    box.querySelector(".trade-total").textContent = trade[side].length ? "Total " + robux(tradeSum(side)) : "";
+  }
+  const give = tradeSum("give"), get = tradeSum("get"), v = $("tradeVerdict");
+  if (!trade.give.length || !trade.get.length) { v.innerHTML = ""; return; }
+  const diff = get - give, pct = give ? diff / give * 100 : 100;
+  v.innerHTML = Math.abs(pct) < 3 ? `<span class="tag wait">FAIR</span>About even`
+    : diff > 0 ? `<span class="tag free">WIN</span>You gain ${robux(diff)} (+${pct.toFixed(1)}%)`
+    : `<span class="tag taken">LOSS</span>You lose ${robux(-diff)} (${pct.toFixed(1)}%)`;
+}
+document.querySelectorAll(".trade .side").forEach(box => {
+  const side = box.dataset.side, input = box.querySelector("input"), results = box.querySelector(".trade-results");
+  let timer;
+  input.oninput = () => {
+    clearTimeout(timer);
+    const q = input.value.trim();
+    if (q.length < 2) { results.innerHTML = ""; return; }
+    timer = setTimeout(async () => {
+      const r = await api("/api/rbx/roli?q=" + encodeURIComponent(q)).catch(() => ({ error: "Lost connection to the app" }));
+      if (input.value.trim() !== q) return; // typed more since
+      tradeFound[side] = r.items || [];
+      results.innerHTML = r.error ? `<div class="empty">${esc(r.error)}</div>`
+        : tradeFound[side].map((it, i) => tradeRow(it, `data-pick="${i}"`) + "</div>").join("") || `<div class="empty">No limited called "${esc(q)}"</div>`;
+    }, 300);
+  };
+  results.onclick = e => {
+    const row = e.target.closest("[data-pick]");
+    if (!row) return;
+    if (trade[side].length >= 4) return toast("Roblox trades allow 4 items each side", true);
+    trade[side].push(tradeFound[side][+row.dataset.pick]);
+    input.value = ""; results.innerHTML = "";
+    renderTrade();
+  };
+  box.querySelector(".trade-items").onclick = e => {
+    const b = e.target.closest("[data-rm]");
+    if (b) { trade[side].splice(+b.dataset.rm, 1); renderTrade(); }
+  };
+});
+
+// ================= start page, sidebar sections =================
+Object.assign(settings, Object.assign({ startPage: "home", hideSections: [] }, settings));
+const NAV_SECTIONS = [...document.querySelectorAll(".nav-label")].map(l => ({ name: l.textContent.trim(), label: l, nav: l.nextElementSibling }));
+$("startPage").innerHTML = [...document.querySelectorAll(".nav button[data-view]")]
+  .map(b => `<option value="${b.dataset.view}">${esc(b.textContent.trim())}</option>`).join("");
+$("navSecOpts").innerHTML = NAV_SECTIONS.map(x => `<button data-v="${esc(x.name)}">${esc(x.name)}</button>`).join("");
+function applyNavSections() {
+  for (const x of NAV_SECTIONS) {
+    const off = settings.hideSections.includes(x.name);
+    x.label.style.display = x.nav.style.display = off ? "none" : "";
+  }
+  // lit = shown
+  document.querySelectorAll("#navSecOpts button").forEach(b => b.classList.toggle("active", !settings.hideSections.includes(b.dataset.v)));
+}
+$("navSecOpts").onclick = e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const name = b.dataset.v;
+  settings.hideSections = settings.hideSections.includes(name) ? settings.hideSections.filter(n => n !== name) : [...settings.hideSections, name];
+  saveSettings(); applyNavSections();
+};
+$("startPage").onchange = e => { settings.startPage = e.target.value; saveSettings(); };
+const _fill10 = fillSettingsUI;
+let startDone = false;
+fillSettingsUI = () => {
+  _fill10();
+  $("startPage").value = settings.startPage; applyNavSections();
+  // open the chosen start page once, when the saved settings arrive (only if nothing else was opened yet)
+  if (!startDone && settingsLoaded) { startDone = true; if (view === "home" && settings.startPage !== "home" && PAGES[settings.startPage]) go(settings.startPage); }
+};
+
+// ================= Roblox group lookup =================
+PAGES.rgrp = ["Group Lookup", "Owner, members and games of any Roblox group"];
+async function lookupGroup() {
+  const q = $("grpQ").value.trim();
+  if (!q) return;
+  $("grpBody").innerHTML = '<div class="card"><div class="skel" style="height:160px"></div></div>';
+  const g = await api("/api/rbx/groupinfo?q=" + encodeURIComponent(q)).catch(() => ({ error: "Lost connection to the app" }));
+  if (g.error) { $("grpBody").innerHTML = `<div class="card empty">${esc(g.error)}</div>`; return; }
+  const made = g.created ? new Date(g.created) : null;
+  const owner = g.owner ? `<a target="_blank" style="color:inherit" href="https://www.roblox.com/users/${encodeURIComponent(g.owner.id)}/profile">@${esc(g.owner.name)}</a>` : "No owner";
+  $("grpBody").innerHTML = `<div class="card">
+    <div class="verdict" style="padding:0;background:none;border:0">${g.icon ? `<img class="inv-icon" src="${esc(g.icon)}" alt="">` : ""}
+      <div class="who"><b>${esc(g.name)}${g.verified ? ` <span class="verified" title="Verified"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></span>` : ""}</b>
+      <div class="line">ID ${esc(g.id)}${made ? ` · created ${made.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}` : ""}</div></div>
+      <a class="btn small" style="text-decoration:none" target="_blank" href="https://www.roblox.com/communities/${encodeURIComponent(g.id)}">Open on Roblox</a></div>
+    <div class="statgrid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+      <div class="bigstat hl"><b>${fmtNum(g.members)}</b><span>Members</span></div>
+      <div class="bigstat"><b style="font-size:17px">${owner}</b><span>Owner</span></div>
+      <div class="bigstat"><b style="font-size:17px">${g.publicEntry ? "Anyone" : "By request"}</b><span>Who can join</span></div>
+      <div class="bigstat"><b>${g.games.length}${g.games.length === 10 ? "+" : ""}</b><span>Games</span></div>
+    </div>
+    ${g.description ? `<div class="bio">${esc(g.description)}</div>` : ""}
+    ${g.shout ? `<div class="hint"><b>Shout</b> by @${esc(g.shout.by)}: ${esc(g.shout.body)}</div>` : ""}
+  </div>
+  ${g.games.length ? `<div class="section-title">Games <small>most visited first</small></div><div class="lim-list">${g.games.map(x => `<div class="lim">
+      <div class="who"><b>${esc(x.name)}</b><span>${fmtNum(x.visits)} visits</span></div>
+      <a class="btn small" style="text-decoration:none" target="_blank" href="https://www.roblox.com/games/${encodeURIComponent(x.place)}">Open</a></div>`).join("")}</div>` : ""}`;
+}
+$("grpBtn").onclick = lookupGroup;
+$("grpQ").onkeydown = e => { if (e.key === "Enter") lookupGroup(); };
+
+// ================= Roblox profile card, badge check =================
+async function postRbxCard(name) {
+  if (!settings.webhook) return toast("Add your Discord webhook in Settings first", true);
+  toast("Posting the profile card to Discord…");
+  const r = await postJSON("/api/discord/rbxcard", { url: settings.webhook, name }).catch(() => ({ ok: false, error: "app not reachable" }));
+  toast(r.ok ? `Posted ${name}'s card to Discord` : "Discord: " + r.error, !r.ok);
+}
+function badgeBox(uid) {
+  $("rbxBody").insertAdjacentHTML("beforeend", `<div class="section-title">Badge check</div><div class="card">
+    <div class="row"><input class="input" id="badgeQ" placeholder="game or badge link, e.g. roblox.com/games/920587237" spellcheck="false"><button class="btn accent" id="badgeBtn">Check</button></div>
+    <div id="badgeOut"></div></div>`);
+  const run = async () => {
+    const q = $("badgeQ").value.trim();
+    if (!q) return;
+    $("badgeOut").innerHTML = '<div class="skel" style="height:80px;margin-top:12px"></div>';
+    const r = await api(`/api/rbx/badges?id=${encodeURIComponent(uid)}&q=${encodeURIComponent(q)}`).catch(() => ({ error: "Lost connection to the app" }));
+    if (!$("badgeOut")) return; // another profile was opened meanwhile
+    if (r.error) { $("badgeOut").innerHTML = `<div class="empty">${esc(r.error)}</div>`; return; }
+    $("badgeOut").innerHTML = `<div class="hint" style="margin:12px 0 10px">${r.game ? esc(r.game) + " · " : ""}owns <b>${r.owned}</b> of ${r.total} badge${r.total === 1 ? "" : "s"}</div>
+      <div class="badges">${[...r.items].sort((a, b) => b.owned - a.owned).map(b => `<a class="badge ${b.owned ? "" : "no"}" target="_blank" href="https://www.roblox.com/badges/${encodeURIComponent(b.id)}" title="${esc(b.name)}: ${b.owned ? "owned" : b.owned === false ? "not owned" : "couldn't check"}">
+        ${b.icon ? `<img src="${esc(b.icon)}" alt="">` : `<img alt="">`}<span>${esc(b.name)}</span></a>`).join("")}</div>`;
+  };
+  $("badgeBtn").onclick = run;
+  $("badgeQ").onkeydown = e => { if (e.key === "Enter") run(); };
+}
+
+// ================= Steam profile =================
+async function lookupSteam() {
+  const q = $("steamQ").value.trim();
+  if (!q) return;
+  const out = $("steamResult");
+  out.innerHTML = `<div class="verdict"><div class="who"><b>${esc(q)}</b><div class="line"><span class="tag wait">CHECKING</span></div></div></div>`;
+  const r = await api("/api/steam/profile?q=" + encodeURIComponent(q)).catch(() => ({ error: "Lost connection to the app" }));
+  if (r.error) { out.innerHTML = `<div class="verdict"><div class="who"><b>${esc(q)}</b><div class="line"><span class="tag bad">ERROR</span>${esc(r.error)}</div></div></div>`; return; }
+  const facts = [r.realName, r.location, r.memberSince && "on Steam since " + r.memberSince, r.level != null && "level " + r.level,
+    r.games != null && fmtNum(r.games) + " games", r.friends != null && fmtNum(r.friends) + " friends", r.limited && "limited account",
+    r.tradeBan && r.tradeBan !== "None" && "trade ban: " + r.tradeBan].filter(Boolean);
+  out.innerHTML = `<div class="verdict">${r.avatar ? `<img class="inv-icon" src="${esc(r.avatar)}" alt="">` : ""}
+    <div class="who"><b>${esc(r.name)}</b><div class="line"><span class="tag ${r.vacBanned ? "taken" : "free"}">${r.vacBanned ? "VAC BANNED" : "NO VAC BAN"}</span>${esc(r.online)}${r.privacy !== "public" ? " · private profile" : ""}</div></div>
+    <a class="btn small" style="text-decoration:none" target="_blank" href="${esc(r.url)}">Profile</a></div>
+    ${facts.length ? `<div class="hint" style="margin-top:8px">${facts.map(esc).join(" · ")}</div>` : ""}`;
+}
+$("steamBtn").onclick = lookupSteam;
+$("steamQ").onkeydown = e => { if (e.key === "Enter") lookupSteam(); };
 </script>
 </body>
 </html>

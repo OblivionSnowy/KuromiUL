@@ -1,6 +1,6 @@
 {
- "version": "2.14.0",
- "notes": "New Roblox group mode: generate, check and snipe Roblox group names.",
+ "version": "2.15.0",
+ "notes": "Fortnite player stats cards, Rolimons values and a trade calculator, inventory value, Roblox group lookup, badge check, profile cards, Steam profiles, start page and sidebar settings.",
  "files": [
   "KuromiUL.bat",
   "fortnite.py",

@@ -1,6 +1,7 @@
 """Extra lookups for VLK Username Logger: GitHub and Steam name checks, Roblox profiles."""
 import json
 import re
+import time
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -295,9 +296,17 @@ def search_limiteds(keyword):
         icons = _asset_icons([i["id"] for i in items])
     except (OSError, ValueError):
         icons = {}
-    return {"items": [{"id": i["id"], "name": str(i.get("name", "")).strip(), "creator": i.get("creatorName", ""),
-                       "roblox": i.get("creatorTargetId") == 1, "lowest": i.get("lowestResalePrice") or i.get("lowestPrice"),
-                       "price": i.get("price"), "image": icons.get(i["id"])} for i in items]}
+    out = [{"id": i["id"], "name": str(i.get("name", "")).strip(), "creator": i.get("creatorName", ""),
+            "roblox": i.get("creatorTargetId") == 1, "lowest": i.get("lowestResalePrice") or i.get("lowestPrice"),
+            "price": i.get("price"), "image": icons.get(i["id"]), "roli": roli_info(i["id"])} for i in items]
+    # the catalog search hardly finds classic limiteds, so add Rolimons' matches first (price loads when tracked)
+    try:
+        classics = roli_search(keyword).get("items", [])[:6]
+    except (OSError, ValueError):
+        classics = []
+    seen = {i["id"] for i in out}
+    return {"items": [{"id": c["id"], "name": c["name"], "creator": "Roblox", "roblox": True, "lowest": None,
+                       "price": None, "image": c["image"], "roli": c} for c in classics if c["id"] not in seen] + out}
 
 
 def limited_price(asset_id):
@@ -314,7 +323,93 @@ def limited_price(asset_id):
     except (OSError, ValueError):
         image = None
     return {"id": asset_id, "name": d.get("Name", ""), "lowest": c.get("CollectibleLowestResalePrice"),
-            "stock": c.get("TotalQuantity"), "rap": rap, "image": image}
+            "stock": c.get("TotalQuantity"), "rap": rap, "image": image, "roli": roli_info(asset_id)}
+
+
+# ---------------------------------------------------------------- Rolimons values
+ROLI_DEMAND = ("Terrible", "Low", "Normal", "High", "Amazing")
+ROLI_TREND = ("Lowering", "Unstable", "Stable", "Raising", "Fluctuating")
+_roli = {"t": 0, "items": {}}
+
+
+def rolimons():
+    """Rolimons' table of classic limiteds {asset id: row}, refreshed every 10 minutes."""
+    if time.time() - _roli["t"] > 600:
+        d = _json("https://api.rolimons.com/items/v2/itemdetails")
+        _roli.update(t=time.time(), items={int(k): v for k, v in d.get("items", {}).items()})
+    return _roli["items"]
+
+
+def _roli_row(asset_id, v):
+    # row: name, acronym, rap, value, default value, demand, trend, projected, hyped, rare (-1 = none)
+    name, acronym, rap, value, worth, demand, trend, projected, hyped, rare = v[:10]
+    return {"id": asset_id, "name": name, "acronym": acronym, "rap": rap if rap > 0 else None,
+            "value": value if value > 0 else None, "worth": max(worth, 0),
+            "demand": ROLI_DEMAND[demand] if 0 <= demand < 5 else None,
+            "trend": ROLI_TREND[trend] if 0 <= trend < 5 else None,
+            "projected": projected == 1, "hyped": hyped == 1, "rare": rare == 1}
+
+
+def roli_info(asset_id):
+    """Rolimons value/demand/trend for one item, or None when Rolimons doesn't list it (UGC)."""
+    try:
+        v = rolimons().get(int(asset_id))
+    except (OSError, ValueError):
+        return None
+    return _roli_row(int(asset_id), v) if v else None
+
+
+def roli_search(q):
+    """Classic limiteds by acronym or name, for the trade calculator."""
+    q = q.strip().lower()[:50]
+    if len(q) < 2:
+        return {"error": "Type at least 2 letters"}
+    rows = [(k, v) for k, v in rolimons().items() if q == str(v[1]).lower() or q in str(v[0]).lower()]
+    # exact acronym first, then the most valuable
+    rows.sort(key=lambda r: (q != str(r[1][1]).lower(), -max(r[1][4], 0)))
+    items = [_roli_row(k, v) for k, v in rows[:8]]
+    try:
+        icons = _asset_icons([i["id"] for i in items])
+    except (OSError, ValueError):
+        icons = {}
+    return {"items": [{**i, "image": icons.get(i["id"])} for i in items]}
+
+
+def inventory_value(user_id):
+    """A player's limiteds valued with Rolimons (average sale price when Rolimons has no value)."""
+    user_id = int(user_id)
+    items, cursor = [], ""
+    for _ in range(20):  # shortcut: stops at 2,000 limiteds, raise it for huge collectors
+        status, body = _open(f"https://inventory.roblox.com/v1/users/{user_id}/assets/collectibles?"
+                             + urllib.parse.urlencode({"limit": 100, "sortOrder": "Asc", "cursor": cursor}))
+        if status == 403:
+            return {"error": "This player's inventory is private"}
+        if status != 200:
+            raise OSError(f"HTTP {status}")
+        d = json.loads(body)
+        items += d.get("data", [])
+        cursor = d.get("nextPageCursor")
+        if not cursor:
+            break
+    try:
+        table = rolimons()
+    except (OSError, ValueError):
+        table = {}
+    rows = []
+    for i in items:
+        info = _roli_row(i["assetId"], table[i["assetId"]]) if i.get("assetId") in table else {}
+        rap = i.get("recentAveragePrice") or 0
+        rows.append({"id": i["assetId"], "name": i.get("name", ""), "serial": i.get("serialNumber"), "rap": rap,
+                     "worth": info.get("value") or info.get("worth") or rap, "demand": info.get("demand"),
+                     "projected": info.get("projected", False)})
+    rows.sort(key=lambda r: -r["worth"])
+    top = rows[:10]
+    try:
+        icons = _asset_icons(list({r["id"] for r in top}))
+    except (OSError, ValueError):
+        icons = {}
+    return {"count": len(rows), "capped": bool(cursor), "value": sum(r["worth"] for r in rows), "rap": sum(r["rap"] for r in rows),
+            "top": [{**r, "image": icons.get(r["id"])} for r in top]}
 
 
 def avatar_items(user_id):
@@ -372,3 +467,147 @@ def check_group(name):
             return {"taken": True, "group": {"id": g["id"], "name": g["name"], "members": g.get("memberCount", 0),
                                               "verified": g.get("hasVerifiedBadge", False)}}
     return {"taken": False}
+
+
+# ---------------------------------------------------------------- Roblox group lookup
+def group_info(q):
+    """A Roblox group by name, ID or link: owner, members, created, shout, games."""
+    q = q.strip()[:120]
+    m = re.search(r"(?:groups|communities)/(\d+)", q)
+    gid = m.group(1) if m else (q if q.isdigit() else None)
+    if not gid:
+        found = check_group(q)
+        if "error" in found:
+            return found
+        if not found["taken"]:
+            return {"error": "No Roblox group has that exact name"}
+        gid = found["group"]["id"]
+    gid = int(gid)
+    status, body = _open(f"https://groups.roblox.com/v1/groups/{gid}")
+    if status in (400, 404):
+        return {"error": "No Roblox group has that ID"}
+    if status != 200:
+        raise OSError(f"HTTP {status}")
+    g = json.loads(body)
+
+    def safe(fn):
+        try:
+            return fn()
+        except (OSError, ValueError, KeyError, IndexError):
+            return None
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        created = pool.submit(safe, lambda: _json(f"https://groups.roblox.com/v2/groups?groupIds={gid}")["data"][0]["created"])
+        icon = pool.submit(safe, lambda: _json(
+            f"https://thumbnails.roblox.com/v1/groups/icons?groupIds={gid}&size=150x150&format=Png")["data"][0]["imageUrl"])
+        games = pool.submit(safe, lambda: _json(
+            f"https://games.roblox.com/v2/groups/{gid}/games?accessFilter=Public&limit=10&sortOrder=Desc")["data"])
+    owner, shout = g.get("owner") or {}, g.get("shout") or {}
+    return {"id": gid, "name": g.get("name", ""), "description": g.get("description", ""),
+            "members": g.get("memberCount", 0), "verified": g.get("hasVerifiedBadge", False),
+            "publicEntry": g.get("publicEntryAllowed", False), "created": created.result(), "icon": icon.result(),
+            "owner": {"id": owner.get("userId"), "name": owner.get("username"), "displayName": owner.get("displayName")} if owner else None,
+            "shout": {"body": shout.get("body", ""), "by": (shout.get("poster") or {}).get("username", ""),
+                      "updated": shout.get("updated")} if shout.get("body") else None,
+            "games": sorted(({"name": x.get("name", ""), "visits": x.get("placeVisits", 0),
+                              "place": (x.get("rootPlace") or {}).get("id")} for x in games.result() or []),
+                            key=lambda x: -x["visits"])}
+
+
+# ---------------------------------------------------------------- Roblox badge check
+def badge_check(user_id, q):
+    """Which badges from a game (or one badge) a player owns. q: game link, badge link or ID."""
+    user_id, q = int(user_id), q.strip()[:200]
+    m_badge = re.search(r"badges/(\d+)", q)
+    m_game = re.search(r"games/(\d+)", q)
+    badge_ids, game = [], ""
+    if m_badge or (q.isdigit() and not m_game):
+        bid = int(m_badge.group(1) if m_badge else q)
+        status, body = _open(f"https://badges.roblox.com/v1/badges/{bid}")
+        if status == 200:
+            b = json.loads(body)
+            badge_ids, game = [(bid, b.get("displayName") or b.get("name", ""))], (b.get("awardingUniverse") or {}).get("name", "")
+        elif m_badge:
+            return {"error": "No badge has that ID"}
+    if not badge_ids:  # a game: every badge it has
+        place = m_game.group(1) if m_game else q
+        if not place.isdigit():
+            return {"error": "Paste a game or badge link, or an ID"}
+        status, body = _open(f"https://apis.roblox.com/universes/v1/places/{place}/universe")
+        uni = json.loads(body).get("universeId") if status == 200 else None
+        if not uni:
+            return {"error": "No game or badge has that ID"}
+        try:
+            game = _json(f"https://games.roblox.com/v1/games?universeIds={uni}")["data"][0]["name"]
+        except (OSError, ValueError, KeyError, IndexError):
+            game = ""
+        cursor = ""
+        for _ in range(3):  # shortcut: first 300 badges only, games rarely have more
+            d = _json(f"https://badges.roblox.com/v1/universes/{uni}/badges?" + urllib.parse.urlencode(
+                {"limit": 100, "sortOrder": "Asc", "cursor": cursor}))
+            badge_ids += [(b["id"], b.get("displayName") or b.get("name", "")) for b in d.get("data", [])]
+            cursor = d.get("nextPageCursor")
+            if not cursor:
+                break
+        if not badge_ids:
+            return {"error": f"{game or 'That game'} has no badges"}
+
+    def owned(bid):
+        status, body = _open(f"https://inventory.roblox.com/v1/users/{user_id}/items/2/{bid}/is-owned")
+        if status == 403:
+            raise PermissionError
+        return body.strip() == b"true" if status == 200 else None
+    try:
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            have = list(pool.map(owned, [b for b, _ in badge_ids]))
+    except PermissionError:
+        return {"error": "This player's inventory is private, so their badges can't be checked"}
+    icons = {}
+    for i in range(0, len(badge_ids), 100):
+        try:
+            icons.update({d["targetId"]: d.get("imageUrl") for d in _json(
+                "https://thumbnails.roblox.com/v1/badges/icons?" + urllib.parse.urlencode(
+                    {"badgeIds": ",".join(str(b) for b, _ in badge_ids[i:i + 100]), "size": "150x150", "format": "Png"}))["data"]})
+        except (OSError, ValueError, KeyError):
+            pass
+    items = [{"id": b, "name": n, "owned": h, "icon": icons.get(b)} for (b, n), h in zip(badge_ids, have)]
+    return {"game": game, "owned": sum(1 for i in items if i["owned"]), "total": len(items), "items": items}
+
+
+# ---------------------------------------------------------------- Steam profile
+def steam_profile(q):
+    """Public Steam profile by custom URL name, SteamID64 or profile link."""
+    q = q.strip()[:120]
+    m = re.search(r"steamcommunity\.com/(id|profiles)/([^/?#]+)", q)
+    kind, key = (m.group(1), m.group(2)) if m else (("profiles", q) if re.fullmatch(r"7656\d{13}", q) else ("id", q))
+    if not re.fullmatch(r"[A-Za-z0-9_-]{2,64}", key):
+        return {"error": "Steam names are letters, numbers, - and _"}
+    base = f"https://steamcommunity.com/{kind}/{urllib.parse.quote(key)}/"
+    status, body = _open(base + "?xml=1")
+    if status == 429:
+        return {"error": "Steam is rate limiting, try again in a minute"}
+    if status != 200:
+        raise OSError(f"HTTP {status}")
+    x = body.decode("utf-8", "replace")
+    if "<error>" in x:
+        return {"error": "No Steam profile uses that name"}
+
+    def tag(name):
+        t = re.search(rf"<{name}>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</{name}>", x, re.S)
+        return t.group(1).strip() if t else ""
+    out = {"id": tag("steamID64"), "name": tag("steamID"), "realName": tag("realname"), "avatar": tag("avatarFull"),
+           "online": tag("stateMessage") or tag("onlineState"), "privacy": tag("privacyState"),
+           "memberSince": tag("memberSince"), "location": tag("location"), "vacBanned": tag("vacBanned") == "1",
+           "tradeBan": tag("tradeBanState"), "limited": tag("isLimitedAccount") == "1", "url": base,
+           "level": None, "games": None, "friends": None, "badges": None}
+    if out["privacy"] == "public":  # level and counts are only on the profile page itself
+        try:
+            status, page = _open(base)
+            h = page.decode("utf-8", "replace") if status == 200 else ""
+            lvl = re.search(r'persona_level.*?friendPlayerLevelNum">(\d+)', h, re.S)
+            out["level"] = int(lvl.group(1)) if lvl else None
+            for k, label in (("games", "Games"), ("friends", "Friends"), ("badges", "Badges")):
+                c = re.search(label + r'\s*</span>\s*&nbsp;\s*<span class="profile_count_link_total">\s*([\d,]+)', h)
+                out[k] = int(c.group(1).replace(",", "")) if c else None
+        except OSError:
+            pass
+    return out

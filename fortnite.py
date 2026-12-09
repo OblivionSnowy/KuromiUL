@@ -407,3 +407,84 @@ def island_map():
         names = sorted({p["name"] for p in d.get("pois") or [] if p.get("name")})
         return {"images": d.get("images") or {}, "pois": names}
     return _cached("map", 3600, fetch)
+
+
+# ---------------------------------------------------------------- player stats
+STAT_MODES = (("solo", "Solo"), ("duo", "Duos"), ("trio", "Trios"), ("squad", "Squads"))
+STAT_FIELDS = {"matchesplayed": "matches", "kills": "kills", "placetop1": "wins", "minutesplayed": "minutes"}
+
+
+def _blank():
+    return {"matches": 0, "kills": 0, "wins": 0, "minutes": 0}
+
+
+def _finish(name, overall, modes, level=None):
+    for m in (overall, *modes.values()):
+        m["kd"] = round(m["kills"] / max(1, m["matches"] - m["wins"]), 2)
+        m["winRate"] = round(m["wins"] / m["matches"] * 100, 1) if m["matches"] else 0
+    return {"name": name, "level": level, "overall": overall,
+            "modes": {label: modes[label] for _, label in STAT_MODES if modes[label]["matches"]}}
+
+
+def _sum_raw(raw):
+    """Epic's raw counters (br_<stat>_<input>_m0_playlist_<playlist>) -> totals overall and per mode."""
+    overall, modes = _blank(), {label: _blank() for _, label in STAT_MODES}
+    for k, v in raw.items():
+        m = re.fullmatch(r"br_([a-z0-9]+)_[a-z]+_m0_playlist_(.+)", k)
+        if not m or m.group(1) not in STAT_FIELDS or not isinstance(v, (int, float)):
+            continue
+        playlist = m.group(2)
+        if any(x in playlist for x in ("creative", "playground", "battlelab")):  # not real matches
+            continue
+        field = STAT_FIELDS[m.group(1)]
+        overall[field] += v
+        mode = next((label for key, label in STAT_MODES if key in playlist), None)
+        if mode:
+            modes[mode][field] += v
+    return overall, modes
+
+
+def player_stats(name, key):
+    """Battle Royale wins, K/D, kills and matches for an Epic name, overall and per mode."""
+    if not key:
+        return {"error": NO_KEY}
+    name = name.strip()[:32]
+    if not name:
+        return {"error": "Type an Epic name"}
+
+    def fetch():
+        site = provider(key)
+        if site == "api-fortnite.com":
+            status, acc = _get(f"{API_FN}/api/v1/account/displayName/" + urllib.parse.quote(name), {"x-api-key": key})
+            if status == 404:
+                return {"error": "No Epic account uses this name"}
+            if status != 200 or not acc.get("id"):
+                return {"error": f"Fortnite API error {status}"}
+            shown = acc.get("displayName", name)
+            status, body = _get(f"{API_FN}/api/v2/stats/{acc['id']}", {"x-api-key": key})
+            if status in (403, 404):
+                return {"error": f"{shown} has private stats or hasn't played"}
+            if status != 200:
+                return {"error": f"Fortnite API error {status}"}
+            return _finish(shown, *_sum_raw(body.get("stats") or {}))
+        if site == "fortnite-api.com":
+            status, body = _get(f"{FN_API}/v2/stats/br/v2?" + urllib.parse.urlencode({"name": name}), {"Authorization": key})
+            if status == 404:
+                return {"error": "No Epic account uses this name" if "not exist" in _error_text(body)
+                        else f"{name} hasn't played Battle Royale"}
+            if status == 403:
+                return {"error": f"{name} has private stats"}
+            if status != 200:
+                return {"error": f"Fortnite API error {status}"}
+            d = body.get("data") or {}
+            every = (d.get("stats") or {}).get("all") or {}
+
+            def pick(o):
+                o = o or {}
+                return {"matches": o.get("matches", 0), "kills": o.get("kills", 0), "wins": o.get("wins", 0),
+                        "minutes": o.get("minutesPlayed", 0)}
+            modes = {label: pick(every.get(k)) for k, label in STAT_MODES}
+            return _finish((d.get("account") or {}).get("name", name), pick(every.get("overall")), modes,
+                           (d.get("battlePass") or {}).get("level"))
+        return {"error": BAD_KEY}
+    return _cached("stats:" + name.lower(), 120, fetch)

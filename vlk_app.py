@@ -8,6 +8,7 @@ Saved names live in saved_names.json and the sniper list in watchlist.json, next
 import base64
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -294,6 +295,36 @@ def send_new_cosmetics(url, version, items):
     return len(items)
 
 
+def send_stats(url, s):
+    """Post a Fortnite stats card: a picture with Pillow, an embed without it."""
+    try:
+        import shop_image
+        slug = re.sub(r"[^A-Za-z0-9_-]", "", s["name"]) or "player"
+        _post_files(url, "", [(f"stats-{slug}.jpg", shop_image.render_stats(s))])
+    except ImportError:
+        lines = [f"**{label}** · {m['wins']:,} wins · {m['winRate']}% · {m['kd']} K/D · {m['matches']:,} matches"
+                 for label, m in [("Overall", s["overall"]), *s["modes"].items()]]
+        _post_json(url, {"username": "Kuromi's UL", "embeds": [
+            {"title": f"{s['name']} · Fortnite stats", "description": "\n".join(lines), "color": 0xE0304F}]})
+
+
+def send_rbx_card(url, p):
+    """Post a Roblox profile card: a picture with Pillow, an embed without it."""
+    try:
+        inv = lookups.inventory_value(p["id"])
+    except (OSError, ValueError, KeyError):
+        inv = None
+    try:
+        import shop_image
+        _post_files(url, f"https://www.roblox.com/users/{p['id']}/profile", [(f"roblox-{p['id']}.jpg", shop_image.render_profile(p, inv))])
+    except ImportError:
+        value = f"R$ {inv['value']:,}" if inv and "error" not in inv else "private"
+        _post_json(url, {"username": "Kuromi's UL", "embeds": [{
+            "title": f"{p['displayName']} (@{p['name']})", "url": f"https://www.roblox.com/users/{p['id']}/profile",
+            "description": f"Joined {str(p.get('created') or '')[:10]} · {p.get('friends') or 0:,} friends · "
+                           f"{p.get('followers') or 0:,} followers · inventory {value}", "color": 0xE0304F}]})
+
+
 def send_shop_pictures(url, date, items, new_only):
     """Post the shop as grid pictures with each item's icon, name and price."""
     import shop_image  # needs Pillow; ImportError makes the caller fall back to text
@@ -473,6 +504,21 @@ class Handler(BaseHTTPRequestHandler):
                     self.reply(lookups.limited_price(q.get("id", "")))
                 except (OSError, ValueError, KeyError) as e:
                     self.reply({"error": f"Roblox didn't answer ({e})"})
+            elif path in ("/api/rbx/groupinfo", "/api/rbx/badges", "/api/steam/profile"):
+                try:
+                    if path == "/api/rbx/groupinfo":
+                        self.reply(lookups.group_info(q.get("q", "")))
+                    elif path == "/api/rbx/badges":
+                        self.reply(lookups.badge_check(q.get("id", ""), q.get("q", "")))
+                    else:
+                        self.reply(lookups.steam_profile(q.get("q", "")))
+                except (OSError, ValueError, KeyError) as e:
+                    self.reply({"error": f"Couldn't load that ({e})"})
+            elif path == "/api/rbx/invvalue":
+                try:
+                    self.reply(lookups.inventory_value(q.get("id", "")))
+                except (OSError, ValueError, KeyError) as e:
+                    self.reply({"error": f"Roblox didn't answer ({e})"})
             elif path in ("/api/rbx/wearing", "/api/rbx/newlimiteds"):
                 try:
                     self.reply(lookups.avatar_items(q.get("id", "")) if path.endswith("wearing") else lookups.new_limiteds())
@@ -504,6 +550,13 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(fortnite.game_version())
             elif path == "/api/fn/new":
                 self.reply(fortnite.new_cosmetics())
+            elif path == "/api/fn/stats":
+                self.reply(fortnite.player_stats(q.get("name", ""), self.fn_key()))
+            elif path == "/api/rbx/roli":
+                try:
+                    self.reply(lookups.roli_search(q.get("q", "")))
+                except (OSError, ValueError) as e:
+                    self.reply({"error": f"Rolimons didn't answer ({e})"})
             elif path == "/api/fn/map":
                 self.reply(fortnite.island_map())
             elif path == "/api/dc/invite":
@@ -588,6 +641,36 @@ class Handler(BaseHTTPRequestHandler):
                 with open(os.path.join(HERE, "background." + kind), "wb") as f:
                     f.write(data)
             return self.reply({"ok": True, "video": kind in ("mp4", "webm")})
+        if path == "/api/discord/rbxcard":
+            try:
+                body = body if isinstance(body, dict) else {}
+                url = body.get("url")
+                if not isinstance(url, str) or not url.startswith(WEBHOOK_PREFIXES):
+                    raise ValueError("That isn't a Discord webhook URL")
+                p = lookups.roblox_profile(str(body.get("name", ""))[:20])  # looked up again: never trust numbers from the page
+                if "error" in p:
+                    raise ValueError(p["error"])
+                send_rbx_card(url, p)
+                return self.reply({"ok": True})
+            except ValueError as e:
+                return self.reply({"ok": False, "error": str(e)})
+            except OSError as e:
+                return self.reply({"ok": False, "error": f"Discord didn't accept it ({e})"})
+        if path == "/api/discord/stats":
+            try:
+                body = body if isinstance(body, dict) else {}
+                url = body.get("url")
+                if not isinstance(url, str) or not url.startswith(WEBHOOK_PREFIXES):
+                    raise ValueError("That isn't a Discord webhook URL")
+                s = fortnite.player_stats(str(body.get("name", "")), self.fn_key())  # cached, so no extra API call
+                if "error" in s:
+                    raise ValueError(s["error"])
+                send_stats(url, s)
+                return self.reply({"ok": True})
+            except ValueError as e:
+                return self.reply({"ok": False, "error": str(e)})
+            except OSError as e:
+                return self.reply({"ok": False, "error": f"Discord didn't accept it ({e})"})
         if path == "/api/discord/drops":
             try:
                 body = body if isinstance(body, dict) else {}
